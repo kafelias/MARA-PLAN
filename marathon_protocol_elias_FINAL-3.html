@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f0f0f">
+<title>Marathon Protocol 2026 — Elias</title>
+<style>
+:root{
+  --bg:#0f0f0f;--surface:#181818;--surface2:#1e1e1e;
+  --border:#252525;--border2:#333;--text:#e8e8e8;--text2:#888;--text3:#444;
+  --mono:'SF Mono','Fira Mono','Consolas',monospace;
+  --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --p1:#c0392b;--p1bg:#1a0a09;--p1b:#4a1410;
+  --p2:#2471a3;--p2bg:#091520;--p2b:#153550;
+  --p3:#1e8449;--p3bg:#091510;--p3b:#12472a;
+  --tap:#b7770d;--tapbg:#1a1005;--tapb:#4a3008;
+  --race:#6c3483;--racebg:#110d1a;--raceb:#3d1a5e;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.6;min-height:100vh}
+
+/* HEADER */
+.hdr{padding:1rem 1.5rem .8rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:.6rem}
+.hdr h1{font-family:var(--mono);font-size:14px;font-weight:500;letter-spacing:-.02em;margin-bottom:2px;display:flex;align-items:center;gap:7px}
+.hdr p{font-size:10px;color:var(--text2);font-family:var(--mono)}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--p3);flex-shrink:0;animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.2}}
+.stats-row{display:flex;gap:1px;background:var(--border);border-radius:7px;overflow:hidden}
+.sbox{background:var(--surface);padding:7px 12px;text-align:center;min-width:62px}
+.sbox .n{font-family:var(--mono);font-size:18px;font-weight:500;display:block;line-height:1;margin-bottom:2px}
+.sbox .l{font-size:8px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em}
+
+/* STREAK BAR */
+.enc{padding:7px 1.5rem;background:var(--surface);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.streaks{display:flex;gap:12px;flex-wrap:wrap}
+.sk{font-family:var(--mono);font-size:10px;display:flex;align-items:center;gap:5px;color:var(--text2)}
+.skd{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.enc-msg{font-family:var(--mono);font-size:10px;color:var(--p3);font-style:italic;text-align:right;max-width:280px}
+
+/* PROGRESS */
+.prog{height:3px;background:var(--surface2)}
+.prog-fill{height:100%;background:var(--p3);transition:width 1.2s ease}
+
+/* KM STRIP */
+.kmstrip{padding:7px 1.5rem;border-bottom:1px solid var(--border);background:var(--surface2);display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.kmlbl{font-family:var(--mono);font-size:8px;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;margin-right:4px;white-space:nowrap}
+.kmp{font-family:var(--mono);font-size:9px;padding:2px 7px;border-radius:4px;border:1px solid var(--border2);color:var(--text2);white-space:nowrap;cursor:default;transition:all .2s}
+.kmp.active{border-color:var(--p3);color:var(--p3);background:rgba(30,132,73,.1);font-weight:500}
+.kmp.done{opacity:.35}
+
+/* BODY STATS STRIP */
+.bodystats{padding:6px 1.5rem;border-bottom:1px solid var(--border);background:var(--surface);display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.bstat{font-family:var(--mono);font-size:10px;color:var(--text2);display:flex;gap:5px;align-items:center}
+.bstat strong{color:var(--text)}
+
+/* LAYOUT */
+.layout{display:grid;grid-template-columns:1fr 350px;min-height:calc(100vh - 185px)}
+.calcol{padding:1.1rem 1.5rem;border-right:1px solid var(--border);overflow-y:auto}
+.detcol{padding:1.1rem 1.2rem;position:sticky;top:0;height:calc(100vh - 185px);overflow-y:auto}
+
+/* LEGEND */
+.leg{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:.9rem}
+.li{display:flex;align-items:center;gap:4px;font-size:9px;color:var(--text2);font-family:var(--mono)}
+.lsq{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+
+/* CALENDAR */
+.mblock{margin-bottom:1.5rem}
+.mname{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.14em;color:var(--text3);margin-bottom:5px;padding-bottom:4px;border-bottom:1px solid var(--border)}
+.dowrow,.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.dowrow{margin-bottom:2px}
+.dowl{font-family:var(--mono);font-size:8px;text-align:center;color:var(--text3);text-transform:uppercase;letter-spacing:.04em}
+.day{border-radius:5px;padding:4px 3px 3px;cursor:pointer;border:1px solid transparent;transition:all .1s;min-height:62px;display:flex;flex-direction:column;gap:1px;position:relative}
+.day:hover{filter:brightness(1.28);border-color:var(--border2)!important}
+.day.sel{border-color:#666!important}
+.day.empty{background:transparent;cursor:default;pointer-events:none}
+.day.pre{background:var(--surface);border-color:var(--border)}
+.day.p1{background:var(--p1bg);border-color:var(--p1b)}
+.day.p2{background:var(--p2bg);border-color:var(--p2b)}
+.day.p3{background:var(--p3bg);border-color:var(--p3b)}
+.day.taper{background:var(--tapbg);border-color:var(--tapb)}
+.day.race{background:var(--racebg);border-color:var(--raceb);border-width:2px}
+.day.paycheck{outline:1.5px solid rgba(255,215,0,.4);outline-offset:-1px}
+.day.billday{outline:1.5px solid rgba(255,100,50,.4);outline-offset:-1px}
+.day.past{opacity:.35}
+.day.today{border-color:#555!important;opacity:1!important}
+.dn{font-family:var(--mono);font-size:11px;font-weight:500}
+.day.p1 .dn{color:var(--p1)}.day.p2 .dn{color:var(--p2)}.day.p3 .dn{color:var(--p3)}
+.day.taper .dn{color:var(--tap)}.day.race .dn{color:var(--race)}
+.day.pre .dn,.day.past .dn{color:var(--text3)}
+.day.today .dn{color:var(--text)!important}
+.dc{font-size:7px;color:var(--text3);font-family:var(--mono);line-height:1.1}
+.bgs{display:flex;flex-direction:column;gap:1px;margin-top:auto}
+.ab{font-size:7px;font-family:var(--mono);padding:1px 3px;border-radius:2px;line-height:1.35;width:fit-content;white-space:nowrap}
+.ab-run{background:rgba(36,113,163,.18);color:#5dade2}
+.ab-lr{background:rgba(36,113,163,.38);color:#7fb3d3;border:1px solid #153550}
+.ab-gym{background:rgba(30,132,73,.18);color:#52be80}
+.ab-rest{background:rgba(80,80,80,.2);color:#777}
+.ab-race{background:rgba(108,52,131,.32);color:#bb8fce;border:1px solid #3d1a5e}
+.ab-tempo{background:rgba(183,119,13,.18);color:#e59866}
+.ab-swim{background:rgba(14,116,144,.2);color:#5ddef4}
+.ab-hs{background:rgba(124,58,237,.15);color:#b39ddb}
+.ab-med{background:rgba(75,0,130,.18);color:#9b89c4}
+.ab-cheat{background:rgba(190,24,93,.2);color:#f48fb1;border:1px solid rgba(190,24,93,.3)}
+.ab-pay{background:rgba(255,215,0,.12);color:#ffd700;border:1px solid rgba(255,215,0,.3)}
+.ab-bill{background:rgba(255,100,50,.12);color:#ff9966;border:1px solid rgba(255,100,50,.3)}
+.ab-bed{background:rgba(40,40,80,.5);color:#8888cc;font-size:7px}
+.tdot{position:absolute;top:3px;right:3px;width:4px;height:4px;border-radius:50%;background:var(--text2)}
+
+/* DETAIL */
+.dempty{display:flex;align-items:center;justify-content:center;height:160px;color:var(--text3);font-family:var(--mono);font-size:11px;text-align:center;line-height:2.4}
+.ddate{font-family:var(--mono);font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:2px}
+.dnum{font-family:var(--mono);font-size:22px;font-weight:500;line-height:1;margin-bottom:4px}
+.dtitle{font-size:14px;font-weight:500;margin-bottom:2px}
+.dphase{font-family:var(--mono);font-size:8px;text-transform:uppercase;letter-spacing:.09em;color:var(--text3);margin-bottom:.65rem}
+.dsec{margin-bottom:.75rem}
+.dslbl{font-family:var(--mono);font-size:8px;text-transform:uppercase;letter-spacing:.1em;color:var(--text3);margin-bottom:4px;padding-bottom:3px;border-bottom:1px solid var(--border)}
+.dcard{background:var(--surface);border-radius:6px;padding:7px 9px;font-size:11px;border:1px solid var(--border);margin-bottom:4px}
+.dctype{font-family:var(--mono);font-size:8px;text-transform:uppercase;letter-spacing:.07em;margin-bottom:2px}
+.dcmain{font-weight:500;font-size:12px;margin-bottom:2px}
+.dcdtl{font-size:11px;color:var(--text2);line-height:1.5}
+.dtip{background:var(--surface);border-radius:6px;padding:7px 9px;font-size:11px;color:var(--text2);border:1px solid var(--border);line-height:1.6}
+.denc{background:rgba(30,132,73,.07);border:1px solid rgba(30,132,73,.2);border-radius:6px;padding:7px 9px;font-size:10px;color:#52be80;line-height:1.5;margin-bottom:4px;font-family:var(--mono)}
+.nrow{display:flex;justify-content:space-between;font-size:11px;padding:3px 0;border-bottom:1px solid var(--border)}
+.nrow:last-child{border-bottom:none}
+.nrow span:first-child{color:var(--text2);flex-shrink:0;margin-right:6px;font-size:10px}
+.nrow span:last-child{color:var(--text);text-align:right;font-size:10px}
+.tags{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}
+.tag{font-family:var(--mono);font-size:8px;padding:2px 5px;border-radius:99px;border:1px solid var(--border2);color:var(--text3)}
+.bedbox{background:rgba(35,35,70,.35);border:1px solid rgba(80,80,150,.25);border-radius:6px;padding:6px 9px;font-family:var(--mono);font-size:10px;color:#8888cc;display:flex;align-items:center;gap:7px;margin-bottom:4px}
+.calbox{background:rgba(255,215,0,.05);border:1px solid rgba(255,215,0,.2);border-radius:6px;padding:6px 9px;font-size:10px;color:#ffd700;margin-bottom:4px;font-family:var(--mono)}
+.billbox{background:rgba(255,100,50,.05);border:1px solid rgba(255,100,50,.2);border-radius:6px;padding:6px 9px;font-size:10px;color:#ff9966;margin-bottom:4px;font-family:var(--mono)}
+.timebox{background:var(--surface2);border-radius:6px;padding:7px 9px;margin-bottom:4px;border:1px solid var(--border)}
+.trow{display:flex;align-items:center;gap:8px;padding:2px 0;font-size:10px}
+.ttime{font-family:var(--mono);font-size:10px;color:var(--p2);min-width:80px;flex-shrink:0}
+.tactivity{color:var(--text2)}
+.tcal{font-family:var(--mono);font-size:9px;color:var(--text3);margin-left:auto}
+
+/* FOOTER */
+footer{padding:.7rem 1.5rem;border-top:1px solid var(--border);font-family:var(--mono);font-size:9px;color:var(--text3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;align-items:center}
+.ics-btn{font-family:var(--mono);font-size:9px;padding:4px 11px;background:transparent;border:1px solid var(--border2);color:var(--text2);border-radius:5px;cursor:pointer;transition:all .15s}
+.ics-btn:hover{border-color:#888;color:var(--text)}
+
+@media(max-width:760px){
+  .layout{grid-template-columns:1fr}
+  .calcol{border-right:none;border-bottom:1px solid var(--border);padding:.8rem}
+  .detcol{position:static;height:auto;padding:.8rem}
+  .hdr{flex-direction:column}
+  .sbox{padding:6px 8px;min-width:48px}
+  .sbox .n{font-size:15px}
+  .day{min-height:48px;padding:3px 2px 2px}
+  .dn{font-size:10px}
+  .dc{font-size:6px}
+  .ab{font-size:6px;padding:1px 2px}
+  .bodystats{gap:8px;padding:5px .8rem;flex-wrap:wrap}
+  .bstat{font-size:9px}
+  .kmstrip{padding:5px .8rem}
+  .kmp{font-size:8px;padding:2px 5px}
+  .enc{padding:5px .8rem;flex-direction:column;align-items:flex-start;gap:4px}
+  .enc-msg{text-align:left;max-width:100%;font-size:9px}
+  .sk{font-size:9px}
+  .nrow{flex-direction:column;gap:1px}
+  .nrow span:last-child{text-align:left}
+  footer{padding:.5rem .8rem;flex-direction:column;gap:4px}
+  .ics-btn{font-size:9px}
+  .detcol .dnum{font-size:18px}
+}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div>
+    <h1><span class="live-dot"></span>Marathon Protocol 2026 — Elias</h1>
+    <p>Mar 16 → May 16 &nbsp;·&nbsp; 62 days &nbsp;·&nbsp; 85 kg / 195 cm &nbsp;·&nbsp; <span id="today-txt"></span></p>
+  </div>
+  <div class="stats-row">
+    <div class="sbox"><span class="n" id="n-done" style="color:var(--p3)">0</span><span class="l">done</span></div>
+    <div class="sbox"><span class="n" id="n-left" style="color:var(--tap)">62</span><span class="l">left</span></div>
+    <div class="sbox"><span class="n" id="n-pct" style="color:var(--p2)">0%</span><span class="l">done</span></div>
+    <div class="sbox"><span class="n" style="color:var(--race)">May 16</span><span class="l">race</span></div>
+  </div>
+</div>
+
+<div class="enc">
+  <div class="streaks">
+    <span class="sk"><span class="skd" style="background:var(--p1)"></span><span id="s-weed">Day 0 no weed</span></span>
+    <span class="sk"><span class="skd" style="background:#888"></span><span id="s-nic">Day 0 no nicotine</span></span>
+    <span class="sk"><span class="skd" style="background:var(--p2)"></span><span id="s-sugar">Day 0 no sugar</span></span>
+    <span class="sk"><span class="skd" style="background:var(--race)"></span><span id="s-porn">Day 0 no porn</span></span>
+  </div>
+  <div class="enc-msg" id="enc-msg">Starting Monday. Let's build something.</div>
+</div>
+<div class="prog"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+
+<div class="bodystats">
+  <span class="bstat"><strong>85 kg / 195 cm</strong></span>
+  <span class="bstat">Target: <strong>78–80 kg</strong> (model physique, ~8–10% body fat)</span>
+  <span class="bstat">Calories: <strong>2,600–2,800</strong> training days · <strong>2,200</strong> rest days</span>
+  <span class="bstat">Protein: <strong>170 g/day</strong> minimum</span>
+  <span class="bstat">Marathon burn: <strong>~3,400 kcal</strong></span>
+</div>
+
+<div class="kmstrip">
+  <span class="kmlbl">km/week</span>
+  <span class="kmp" data-week="1">W1 · 25km</span>
+  <span class="kmp" data-week="2">W2 · 30km</span>
+  <span class="kmp" data-week="3">W3 · 33km</span>
+  <span class="kmp" data-week="4">W4 · 20km ↓</span>
+  <span class="kmp" data-week="5">W5 · 38km</span>
+  <span class="kmp" data-week="6">W6 · 40km</span>
+  <span class="kmp" data-week="7">W7 · 35km</span>
+  <span class="kmp" data-week="8">W8 · 22km ↓</span>
+  <span class="kmp" data-week="9">W9 · 12km + race</span>
+</div>
+
+<div class="layout">
+  <div class="calcol">
+    <div class="leg">
+      <span class="li"><span class="lsq" style="background:var(--p1bg);border:1px solid var(--p1b)"></span>Phase 1 detox</span>
+      <span class="li"><span class="lsq" style="background:var(--p2bg);border:1px solid var(--p2b)"></span>Phase 2 reset</span>
+      <span class="li"><span class="lsq" style="background:var(--p3bg);border:1px solid var(--p3b)"></span>Phase 3 build</span>
+      <span class="li"><span class="lsq" style="background:var(--tapbg);border:1px solid var(--tapb)"></span>Taper</span>
+      <span class="li"><span class="lsq" style="background:rgba(36,113,163,.38);border:1px solid #153550"></span>Long run</span>
+      <span class="li"><span class="lsq" style="background:rgba(30,132,73,.18)"></span>Gym</span>
+      <span class="li"><span class="lsq" style="background:rgba(14,116,144,.2)"></span>Swim</span>
+      <span class="li"><span class="lsq" style="background:rgba(124,58,237,.15)"></span>Handstand</span>
+      <span class="li"><span class="lsq" style="background:rgba(75,0,130,.18)"></span>Meditation</span>
+      <span class="li"><span class="lsq" style="background:rgba(190,24,93,.2);border:1px solid rgba(190,24,93,.3)"></span>Cheat meal</span>
+      <span class="li"><span class="lsq" style="background:rgba(255,215,0,.12);border:1px solid rgba(255,215,0,.3)"></span>💰 Paycheck</span>
+      <span class="li"><span class="lsq" style="background:rgba(255,100,50,.12);border:1px solid rgba(255,100,50,.3)"></span>📋 Bills</span>
+    </div>
+    <div id="cal"></div>
+  </div>
+  <div class="detcol">
+    <div class="dempty" id="d-empty">click any day<br>to see your full plan</div>
+    <div id="d-content" style="display:none"></div>
+  </div>
+</div>
+
+<footer>
+  <span>Live file — opens always show today's real progress.</span>
+  <div style="display:flex;gap:8px;align-items:center">
+    <button class="ics-btn" onclick="exportICS()">↓ Export .ics (Apple / Google Calendar)</button>
+    <span id="footer-date"></span>
+  </div>
+</footer>
+
+<script>
+const START = new Date(2026,2,16); // Mar 16
+const RACE  = new Date(2026,4,16); // May 16
+const TOTAL = 62;
+
+function dayNum(date){
+  const d=new Date(date.getFullYear(),date.getMonth(),date.getDate());
+  const s=new Date(START.getFullYear(),START.getMonth(),START.getDate());
+  return Math.round((d-s)/86400000)+1;
+}
+function phaseOf(n){
+  if(n<1)   return'pre';
+  if(n<=14) return'p1';
+  if(n<=28) return'p2';
+  if(n<=50) return'p3';
+  if(n<=61) return'taper';
+  if(n===62)return'race';
+  return'post';
+}
+function phaseLbl(p){return{p1:'Phase 1 — Detox',p2:'Phase 2 — Reset',p3:'Phase 3 — Build',taper:'Taper',race:'Race Day'}[p]||''}
+function phaseClr(p){return{p1:'var(--p1)',p2:'var(--p2)',p3:'var(--p3)',taper:'var(--tap)',race:'var(--race)'}[p]||'var(--text2)'}
+
+
+
+const ENC=[
+  "Day 1. The decision is made. That's the hardest part.",
+  "Day 3 — physical nicotine addiction is broken. Everything now is psychological.",
+  "One week clean. Your brain is already rewiring.",
+  "10 days. Dopamine slowly coming back online.",
+  "Two weeks done. The worst is permanently behind you.",
+  "Phase 2. Past detox. Now you're actively rebuilding.",
+  "Three weeks clean. Anxiety is lower than when you were using.",
+  "One month. Most people never make it here. You did.",
+  "Phase 3. Every session compounds now.",
+  "Five weeks. Sleep, skin, lungs, energy — all measurably better.",
+  "Six weeks. This is your new baseline.",
+  "Seven weeks substance-free. Two weeks to race day.",
+  "Taper week. Trust everything you've built.",
+  "Race week. 62 days of work meets one finish line.",
+  "Race day. Start slow. Enjoy every kilometre. You built this."
+];
+function getMsg(done){
+  if(done<=0)return"Starting Monday. Let's build something.";
+  if(done===1)return ENC[0];if(done<=3)return ENC[1];if(done<=7)return ENC[2];
+  if(done<=10)return ENC[3];if(done<=14)return ENC[4];if(done<=17)return ENC[5];
+  if(done<=21)return ENC[6];if(done<=30)return ENC[7];if(done<=35)return ENC[8];
+  if(done<=42)return ENC[9];if(done<=49)return ENC[10];if(done<=54)return ENC[11];
+  if(done<=58)return ENC[12];if(done<=61)return ENC[13];return ENC[14];
+}
+
+// ── DAY DATA ────────────────────────────────────────────────────────────────
+// Each day has: title, training{type,label,start,end,detail}, optional swim/hs/med/cheat
+// times use 24h "HH:MM" strings, weekdays respect 9:30-16:00 work window
+// Weekday = training at 16:30 unless long run
+// Weekend = training at 08:00
+// swim: mornings 07:00, hs: mornings 06:30, med: mornings 06:00 or evenings 21:00
+// bedtime: string, kcal: number (daily target), protein: string
+
+const D={
+  1:{title:"First day clean",
+    training:{type:"run",label:"Easy run — 8 km",start:"16:30",end:"18:00",detail:"Conversational pace only. Slower than feels natural. Building the habit, not performance."},
+    hs:{label:"Wall handstand holds",start:"06:30",end:"06:45",detail:"Kick to wall, hold 10–20 sec, rest. Learn the shape — straight body, shoulders pushed into ears."},
+    med:{label:"Box breathing intro",start:"06:00",end:"06:15",detail:"Inhale 4, hold 4, exhale 4, hold 4. Repeat 10 rounds. Your daily nervous system reset for 62 days."},
+    bedtime:"21:30",kcal:2700,protein:"170g",
+    nutrition:{breakfast:"Oats + banana + frozen berries + Greek yogurt (550 kcal · 35g protein)",lunch:"Lentil soup + garlic + ginger + turmeric (420 kcal · 22g protein)",dinner:"Chicken thighs + white rice + frozen spinach (680 kcal · 48g protein)",prebed:"Cottage cheese + frozen berries + magnesium 400mg (200 kcal · 28g protein)"},
+    tip:"The cravings tonight will be loud. They're just thoughts — they pass in 3–5 minutes. Cold shower before bed.",tags:["no weed","no nicotine","no porn","no sugar","day 1"]},
+
+  2:{title:"Irritability peaks",
+    training:{type:"gym",label:"Gym — upper body + core",start:"16:30",end:"18:00",detail:"Pull-ups, rows, overhead press, dead bugs, pallof press. Keep weight manageable — body is already stressed."},
+    med:{label:"Body scan meditation",start:"06:00",end:"06:15",detail:"Lie flat, start from feet, move attention slowly up. Notice tension without trying to fix it. Free on Insight Timer."},
+    bedtime:"21:30",kcal:2700,protein:"170g",
+    nutrition:{breakfast:"3 eggs + frozen spinach + banana (480 kcal · 32g protein)",lunch:"White rice + sardines + beetroot + carrots (500 kcal · 35g protein)",dinner:"Beef mince + sweet potato + broccoli + garlic (700 kcal · 52g protein)",prebed:"Greek yogurt + pumpkin seeds (230 kcal · 22g protein)"},
+    tip:"Irritability today is neurochemical, not personal. Movement is the fastest craving interrupt.",tags:["withdrawal normal","gym"]},
+
+  3:{title:"Physical nicotine broken",
+    training:{type:"run",label:"Easy run — 8 km",start:"16:30",end:"18:00",detail:"Same easy pace. If rough, alternate 8 min run / 2 min walk."},
+    hs:{label:"Wall handstand holds",start:"06:30",end:"06:45",detail:"Push shoulders into ears — that's the active shoulder position that makes handstands stable."},
+    swim:{label:"Easy swim — 20 min",start:"07:00",end:"07:30",detail:"Any stroke, easy effort. Zero impact, flushes lactic acid, decompresses the spine."},
+    med:{label:"Wim Hof breathing — round 1",start:"06:00",end:"06:15",detail:"30 deep full breaths, exhale and hold as long as comfortable, inhale and hold 15 sec. Never in water."},
+    bedtime:"21:30",kcal:2700,protein:"170g",
+    nutrition:{breakfast:"Oats + frozen berries + flaxseeds + kefir (520 kcal · 28g protein)",lunch:"Lentils + broccoli + ginger + boiled eggs (490 kcal · 38g protein)",dinner:"Chicken thighs + sweet potato + beetroot + spinach (670 kcal · 46g protein)",prebed:"Cottage cheese + frozen cherries (190 kcal · 27g protein)"},
+    tip:"After today, all nicotine cravings are psychological. The body is already free.",tags:["nicotine milestone","day 3"]},
+
+  4:{title:"Sleep disruption — expected",
+    training:{type:"rest",label:"Rest day",start:"09:00",end:"09:30",detail:"Light 20 min walk if restless. No training stress."},
+    hs:{label:"Wrist warm-up + wall plank",start:"06:30",end:"06:45",detail:"Wrist circles, prayer stretch, reverse prayer 1 min each. Wall plank 3×20 sec."},
+    med:{label:"Yoga Nidra — sleep meditation",start:"21:00",end:"21:25",detail:"Lie flat, listen to a Yoga Nidra recording (free on YouTube or Insight Timer). Best done in bed. Deeply restorative for disrupted sleep."},
+    bedtime:"21:00",kcal:2200,protein:"170g",
+    nutrition:{breakfast:"Greek yogurt + oats + blueberries + flaxseeds (490 kcal · 30g protein)",lunch:"Chicken thighs + white rice + garlic + turmeric (620 kcal · 45g protein)",dinner:"Lentil soup + kale + carrots + ginger (400 kcal · 22g protein)",prebed:"Cottage cheese + frozen berries + magnesium 400mg (190 kcal · 27g protein)"},
+    tip:"Cannabis withdrawal peaks nights 3–7. Vivid dreams, broken sleep — completely normal. Magnesium and Yoga Nidra are your tools tonight.",tags:["sleep disruption","magnesium","rest"]},
+
+  5:{title:"Sugar cravings peak",
+    training:{type:"gym",label:"Gym — legs (runner focus)",start:"16:30",end:"18:00",detail:"Bulgarian split squats 4×8, hip thrusts 4×10, step-ups 3×10, clamshells 3×15."},
+    hs:{label:"Hollow body + wall HS",start:"06:30",end:"06:45",detail:"Hollow body: lower back pressed to floor, arms overhead, legs straight — hold 20–30 sec. Then 5 wall holds."},
+    med:{label:"Gratitude — 3 things",start:"06:00",end:"06:10",detail:"Write 3 things you're genuinely grateful for. Do this every morning this week. Shifts baseline mood within 2 weeks."},
+    bedtime:"21:30",kcal:2700,protein:"170g",
+    nutrition:{breakfast:"Oats + banana + walnuts + frozen berries (560 kcal · 22g protein)",lunch:"Beef mince + white rice + broccoli + turmeric (680 kcal · 52g protein)",dinner:"Salmon + sweet potato + spinach + olive oil (680 kcal · 42g protein)",prebed:"Greek yogurt + frozen berries + pumpkin seeds (230 kcal · 22g protein)"},
+    tip:"Sugar cravings peak day 5. Eat the dopamine snack: yogurt + berries + pumpkin seeds. Wait 15 min — the craving passes.",tags:["sugar craving","dopamine snack"]},
+
+  6:{title:"Pre-long run carb load",
+    training:{type:"run",label:"Easy run — 8 km",start:"08:00",end:"09:30",detail:"Very easy. Just moving legs before tomorrow's long run. Saturday — enjoy the morning."},
+    swim:{label:"Easy swim — 20 min",start:"10:00",end:"10:30",detail:"Evening swim loosens hips before long run. Zero fatigue."},
+    med:{label:"Visualisation — tomorrow's run",start:"21:00",end:"21:12",detail:"Eyes closed, 8 min. Mentally run tomorrow's 20km from start to finish. Feel legs moving, breathing steady, finishing strong."},
+    bedtime:"21:00",kcal:2900,protein:"170g",
+    nutrition:{breakfast:"Oats + banana + kefir (480 kcal · 22g protein)",lunch:"Sardines + white rice + beetroot + carrots (520 kcal · 36g protein)",dinner:"Chicken thighs + white rice DOUBLE + beetroot + garlic + turmeric (820 kcal · 54g protein — CARB LOAD)",prebed:"Cottage cheese + pumpkin seeds (200 kcal · 28g protein)"},
+    tip:"Double rice tonight. Beetroot at dinner — nitrates peak 12–24 hrs later for a real aerobic boost tomorrow.",tags:["carb load","long run prep","Saturday"]},
+
+  7:{title:"First long run — 20 km",
+    training:{type:"longrun",label:"Long run — 20 km",start:"08:00",end:"10:30",detail:"Start slow — slower than feels right. Conversational pace. Banana at km 10. If it hurts at km 15, you went too fast."},
+    med:{label:"Post-run body scan",start:"11:30",end:"11:45",detail:"Lie flat after recovery meal. Scan body slowly. Notice what worked, what's tired, what's strong."},
+    bedtime:"21:30",kcal:3200,protein:"170g",
+    nutrition:{breakfast:"Oats + banana (2 hrs before — 380 kcal)",lunch:"RECOVERY within 45 min: white rice + beef mince + spinach + olive oil (780 kcal · 55g protein)",dinner:"Chicken thighs + sweet potato + broccoli + ginger (670 kcal · 46g protein)",prebed:"Cottage cheese + frozen berries (190 kcal · 27g protein)"},
+    tip:"Recovery meal within 45 minutes is non-negotiable — this is where adaptation happens.",tags:["long run 20km","week 1 done","Sunday"]},
+
+  8:{title:"One week clean",
+    training:{type:"rest",label:"Rest day — full recovery",start:"09:00",end:"09:30",detail:"Walk only. 15 min stretch. Legs absorbing last night's 20km."},
+    hs:{label:"Wall handstand holds",start:"06:30",end:"06:45",detail:"5 holds of 15–25 sec. Notice the balance point — the moment you could leave the wall."},
+    med:{label:"Week 1 journalling",start:"09:30",end:"09:45",detail:"Write: what was hardest? What surprised you? What feels different in your body? Reviewing the week in writing reduces relapse risk."},
+    cheat:{label:"Cheat meal — 1 week earned",detail:"Pizza, burger, whatever you genuinely want. Scheduled, not a slip. One meal, no alcohol. Tomorrow: straight back on protocol."},
+    bedtime:"21:30",kcal:2200,protein:"170g",
+    nutrition:{breakfast:"Greek yogurt + frozen berries + oats + flaxseeds (490 kcal · 30g protein)",lunch:"Lentil soup + kale + garlic + ginger (400 kcal · 22g protein)",dinner:"CHEAT MEAL — you earned it",prebed:"Kefir + dark chocolate 85% (210 kcal · 12g protein)"},
+    tip:"Seven days done. Food tastes sharper, sleep improving, breathing on runs easier. These are real physiological changes.",tags:["1 week milestone","cheat meal","Monday"]},
+
+  9:{title:"REM sleep normalising",
+    training:{type:"run",label:"Easy run — 8 km",start:"16:30",end:"18:00",detail:"Legs may feel surprisingly good. Keep it easy anyway."},
+    hs:{label:"Hollow body + wall HS + shoulder taps",start:"06:30",end:"06:45",detail:"Hollow body 3×25 sec, then 5 wall holds. From wall hold, briefly lift one hand."},
+    med:{label:"Box breathing — extended",start:"06:00",end:"06:15",detail:"4-4-4-4, 15 rounds. Then sit silently for 2 min noticing how calm the nervous system feels. Before the run."},
+    bedtime:"21:30",kcal:2700,protein:"170g",
+    nutrition:{breakfast:"3 eggs + avocado + sourdough (540 kcal · 28g protein)",lunch:"White rice + chicken thighs + frozen broccoli + turmeric (640 kcal · 48g protein)",dinner:"Lentils + sweet potato + garlic + ginger + carrots (480 kcal · 28g protein)",prebed:"Cottage cheese + frozen berries (190 kcal · 27g protein)"},
+    tip:"The vivid dreams are settling. Your brain is rebuilding natural sleep architecture — this is genuine repair.",tags:["sleep improving","REM recovery"]},
+
+  10:{title:"Dopamine returning",
+    training:{type:"gym",label:"Gym — upper body + core",start:"16:30",end:"18:00",detail:"Pull-ups, rows, overhead press, dead bugs, pallof press, plank variations."},
+    swim:{label:"Swim — 30 min",start:"07:00",end:"07:40",detail:"20 min easy freestyle + 5×50m slightly harder. Builds upper body posture without leg fatigue."},
+    med:{label:"Mindful cold shower",start:"07:45",end:"07:50",detail:"End shower cold for 30–60 sec. Instead of tensing, breathe slowly. Meditation + dopamine + cortisol management in one practice."},
+    bedtime:"21:30",kcal:2700,protein:"170g",
+    nutrition:{breakfast:"Oats + banana + frozen berries + flaxseeds (520 kcal · 24g protein)",lunch:"Sardines + white rice + beetroot + spinach (500 kcal · 36g protein)",dinner:"Beef mince + broccoli + sweet potato + garlic + turmeric (700 kcal · 52g protein)",prebed:"Greek yogurt + pumpkin seeds (230 kcal · 22g protein)"},
+    tip:"First signs of natural motivation returning. Ordinary things feel slightly more rewarding. This is your dopamine system healing.",tags:["dopamine recovering","day 10"]},
+
+  11:{title:"Glute focus — injury prevention",
+    training:{type:"gym",label:"Gym — legs",start:"16:30",end:"18:00",detail:"Single-leg RDL 4×8, hip thrusts 4×12, step-ups 3×10, clamshells 3×15. Glutes prevent IT band collapse at km 30+."},
+    hs:{label:"Handstand kick-up practice",start:"06:30",end:"06:50",detail:"10 kick-ups to wall, rest, repeat. Controlled entry — one leg leads, one follows smoothly."},
+    med:{label:"Gratitude practice",start:"06:00",end:"06:10",detail:"Three things, specific and genuine. Your body already running 11 days substance-free qualifies."},
+    bedtime:"21:30",kcal:2700,protein:"170g",
+    nutrition:{breakfast:"Greek yogurt + oats + blueberries + flaxseeds (490 kcal · 30g protein)",lunch:"Chicken thighs + white rice + kale + garlic (640 kcal · 48g protein)",dinner:"Lentil soup + sweet potato + ginger + turmeric (450 kcal · 24g protein)",prebed:"Cottage cheese + frozen berries (190 kcal · 27g protein)"},
+    tip:"Glute strength is the single most important factor for your marathon finish. Weak glutes = knee pain at km 30.",tags:["gym","glutes","injury prevention"]},
+
+  12:{title:"Screen time audit",
+    training:{type:"tempo",label:"Tempo run — 6 km",start:"16:30",end:"17:45",detail:"Comfortably hard — can say 3–4 words but not a sentence. Aerobic engine builder."},
+    med:{label:"Digital sunset — 8pm phone off",start:"20:00",end:"20:00",detail:"Hard cutoff. This is a daily practice from now. Blue light suppresses melatonin for 2–3 hrs. Sleep quality depends on this."},
+    bedtime:"21:30",kcal:2700,protein:"170g",
+    nutrition:{breakfast:"Oats + banana + kefir + flaxseeds (510 kcal · 26g protein)",lunch:"Beef mince + white rice + broccoli + garlic (700 kcal · 52g protein)",dinner:"Salmon + sweet potato + spinach + olive oil (680 kcal · 42g protein)",prebed:"Greek yogurt + frozen berries + dark chocolate (250 kcal · 22g protein)"},
+    tip:"Check screen time stats right now. Target is under 4 hours/day. 8pm cutoff starts tonight.",tags:["screen time","digital hygiene","tempo","Friday"]},
+
+  13:{title:"Aerobic base building",
+    training:{type:"run",label:"Easy run — 8 km",start:"08:00",end:"09:30",detail:"Recovery run after yesterday's tempo. Relaxed and easy. Saturday morning."},
+    hs:{label:"Wall HS + freestanding attempts",start:"07:00",end:"07:20",detail:"After wall holds feel solid, try kicking up and releasing wall for 1–2 seconds."},
+    swim:{label:"Swim — 30 min easy",start:"10:00",end:"10:35",detail:"Pure recovery swim. Any stroke. Great way to loosen up after two hard days."},
+    med:{label:"Mindful nature walk",start:"11:00",end:"11:25",detail:"20 min walk without headphones. Activates parasympathetic nervous system. One of the most underrated recovery tools."},
+    bedtime:"21:30",kcal:2700,protein:"170g",
+    nutrition:{breakfast:"3 eggs + spinach + banana (480 kcal · 32g protein)",lunch:"Sardines + white rice + beetroot + carrots + turmeric (510 kcal · 36g protein)",dinner:"Chicken thighs + sweet potato + broccoli + ginger (670 kcal · 46g protein)",prebed:"Cottage cheese + pumpkin seeds (200 kcal · 28g protein)"},
+    tip:"Yesterday's tempo is building your marathon-specific fitness. You'll feel the difference in 3 weeks.",tags:["aerobic base","Saturday"]},
+
+  14:{title:"Phase 1 complete",
+    training:{type:"rest",label:"Rest day — phase 1 done",start:"09:00",end:"09:20",detail:"Full rest today. Carb load tonight for tomorrow's 22km."},
+    hs:{label:"HS review — take a photo",start:"08:00",end:"08:15",detail:"5 best wall holds. Take a photo to compare to day 1. The strength improvement will be visible."},
+    med:{label:"Week 2 reflection journalling",start:"09:30",end:"09:50",detail:"Write: what was hardest? What surprised you? What's different in your body? What's your intention for week 3?"},
+    bedtime:"21:00",kcal:2900,protein:"170g",
+    nutrition:{breakfast:"Oats + banana + Greek yogurt + frozen berries (560 kcal · 32g protein)",lunch:"Lentils + kale + garlic + ginger + turmeric (420 kcal · 24g protein)",dinner:"Chicken thighs + white rice DOUBLE + beetroot — CARB LOAD (820 kcal · 54g protein)",prebed:"Cottage cheese + frozen berries (190 kcal · 27g protein)"},
+    tip:"Phase 1 complete. Physical withdrawal 100% over. The hardest two weeks are permanently behind you.",tags:["phase 1 complete","major milestone","carb load","Sunday"]},
+
+  15:{title:"Phase 2 begins",
+    training:{type:"longrun",label:"Long run — 22 km",start:"16:30",end:"19:00",detail:"2km further than last week. Same slow pace. Banana at km 11. Noticeably stronger than week 1."},
+    med:{label:"Post-run body scan",start:"20:00",end:"20:12",detail:"After recovery meal. Scan through body slowly. Notice what worked, what's tired, what's strong."},
+    bedtime:"21:30",kcal:3200,protein:"170g",
+    nutrition:{breakfast:"Oats + banana (2 hrs before — 380 kcal)",lunch:"RECOVERY within 45 min: white rice + beef mince + spinach + olive oil (780 kcal · 55g protein)",dinner:"Salmon + sweet potato + kale + ginger (650 kcal · 42g protein)",prebed:"Greek yogurt + pumpkin seeds (230 kcal · 22g protein)"},
+    tip:"Phase 2: dopamine receptors actively rebuilding. Mood will start lifting noticeably this week.",tags:["phase 2","long run 22km","Monday"]},
+
+  16:{title:"Cold protocol + recovery",
+    training:{type:"rest",label:"Rest — active recovery",start:"09:00",end:"09:30",detail:"20 min walk. Light stretching. Legs absorbing 22km."},
+    hs:{label:"Handstand holds — longer",start:"06:30",end:"06:50",detail:"Push for 25–35 sec holds. Squeeze glutes, point toes — tight body = stable handstand."},
+    swim:{label:"Recovery swim — 30 min",start:"07:00",end:"07:40",detail:"Post-long-run swim. Zero impact. Easy freestyle."},
+    med:{label:"Cold exposure + breathwork",start:"07:45",end:"07:55",detail:"Cold shower 60–90 sec. Breathe slowly through it. 5 min seated after to feel the clarity and energy. Sustained dopamine boost."},
+    bedtime:"21:30",kcal:2200,protein:"170g",
+    nutrition:{breakfast:"Greek yogurt + oats + blueberries + flaxseeds (490 kcal · 30g protein)",lunch:"Chicken thighs + white rice + broccoli + garlic (640 kcal · 48g protein)",dinner:"Lentil soup + sweet potato + kale + ginger + turmeric (450 kcal · 24g protein)",prebed:"Kefir + dark chocolate (200 kcal · 12g protein)"},
+    tip:"Cold shower protocol starts today. 60 sec cold at the end, every day. Dopamine boost lasting 2–3 hours.",tags:["cold exposure","dopamine","recovery","Tuesday"]},
+
+  17:{title:"Lungs adapting",
+    training:{type:"run",label:"Easy run — 8 km",start:"16:30",end:"18:00",detail:"Easy pace. Notice how much easier breathing is than week 1. That's measurable VO2 improvement."},
+    hs:{label:"Kick-ups + freestanding attempts",start:"06:30",end:"06:50",detail:"10 kick-ups to wall, then 5–10 freestanding attempts. Touch wall as bail."},
+    med:{label:"Wim Hof — round 2",start:"06:00",end:"06:15",detail:"Same as day 3. Notice if you can hold the exhale longer than before. Most people can after 2 weeks."},
+    bedtime:"21:30",kcal:2700,protein:"170g",
+    nutrition:{breakfast:"Oats + banana + kefir + flaxseeds (510 kcal · 26g protein)",lunch:"Sardines + white rice + beetroot + spinach (500 kcal · 36g protein)",dinner:"Beef mince + sweet potato + broccoli + garlic + turmeric (700 kcal · 52g protein)",prebed:"Cottage cheese + frozen berries (190 kcal · 27g protein)"},
+    tip:"VO2 max begins measurably improving 2 weeks after quitting nicotine. You're breathing better than you have in years.",tags:["lung capacity","nicotine recovery","Wednesday"]},
+
+  18:{title:"Nervous system recalibrating",
+    training:{type:"gym",label:"Gym — upper + core",start:"16:30",end:"18:00",detail:"Pull-ups 4×6-8, bent rows 4×10, press 3×10, dead bugs 3×12, pallof press 3×12, plank 3×45s."},
+    hs:{label:"Handstand conditioning",start:"06:30",end:"06:45",detail:"Pike handstand pushups (feet on chair, hands on floor, lower head toward ground) 3×5."},
+    med:{label:"Box breathing — pre-gym",start:"16:15",end:"16:25",detail:"10 rounds 4-4-4-4 before gym. Notice how much calmer and more focused you feel during the session."},
+    bedtime:"21:30",kcal:2700,protein:"170g",
+    nutrition:{breakfast:"3 eggs + spinach + banana (480 kcal · 32g protein)",lunch:"Chicken thighs + white rice + kale + garlic + turmeric (640 kcal · 48g protein)",dinner:"Lentils + sweet potato + broccoli + ginger (480 kcal · 28g protein)",prebed:"Cottage cheese + pumpkin seeds (200 kcal · 28g protein)"},
+    tip:"10 min of box breathing before the gym noticeably improves focus and performance.",tags:["breathwork","cortisol","nervous system","Thursday"]},
+
+  19:{title:"Nutrition check",
+    training:{type:"run",label:"Easy run — 8 km",start:"16:30",end:"18:00",detail:"Easy. If legs feel tired from yesterday, slow down more."},
+    swim:{label:"Swim — 35 min",start:"07:00",end:"07:45",detail:"20 min easy + 6×50m at moderate effort, 30 sec rest. Building real comfort in the water."},
+    med:{label:"Gratitude journalling",start:"06:00",end:"06:10",detail:"Three specific things. Be honest about what's getting easier."},
+    bedtime:"21:30",kcal:2700,protein:"170g",
+    nutrition:{breakfast:"Oats + frozen berries + Greek yogurt + flaxseeds (520 kcal · 30g protein)",lunch:"Beef mince + white rice + beetroot + carrots (660 kcal · 50g protein)",dinner:"Salmon + sweet potato + spinach + olive oil + garlic (680 kcal · 42g protein)",prebed:"Greek yogurt + frozen berries (220 kcal · 20g protein)"},
+    tip:"Are you eating enough? Marathon training + detox = very high calorie demand. Undereating destroys recovery and worsens cravings.",tags:["nutrition","fueling","Friday"]},
+
+  20:{title:"Libido returning",
+    training:{type:"gym",label:"Gym — legs",start:"09:00",end:"10:30",detail:"Bulgarian split squats 4×8, hip thrusts 4×12, single-leg RDL 3×8, step-ups 3×10."},
+    hs:{label:"Freestanding HS attempts",start:"07:30",end:"07:50",detail:"Dedicated freestanding practice. Kick up, find balance, use fingertips to micro-correct. 15 attempts minimum."},
+    med:{label:"Mindful nature walk",start:"11:00",end:"11:25",detail:"20 min walk without headphones. Deliberate attention on what you see, hear, feel. Reduces cortisol by 21%."},
+    bedtime:"21:30",kcal:2700,protein:"170g",
+    nutrition:{breakfast:"Oats + banana + kefir (480 kcal · 22g protein)",lunch:"Sardines + white rice + broccoli + turmeric + ginger (490 kcal · 36g protein)",dinner:"Chicken thighs + sweet potato + kale + garlic (660 kcal · 48g protein)",prebed:"Cottage cheese + frozen berries + dark chocolate (230 kcal · 27g protein)"},
+    tip:"Natural libido returning after the porn quit. This is your dopamine system healing correctly.",tags:["dopamine healing","porn detox","Saturday"]},
+
+  21:{title:"Three weeks — anxiety lower",
+    training:{type:"rest",label:"Rest day",start:"09:00",end:"09:20",detail:"Walk if you want. Keep stress low. Sunday."},
+    hs:{label:"Handstand flow session",start:"08:00",end:"08:20",detail:"Wall holds + kick-ups + freestanding attempts. Record a video — check your alignment."},
+    med:{label:"Week 3 reflection + intention",start:"09:30",end:"09:50",detail:"Write: how is anxiety different vs day 1? What habits have stuck? What's the intention for week 4?"},
+    cheat:{label:"Cheat meal — 3 weeks earned",detail:"One meal of anything. Burger, pizza, sushi, kebab — your call. No alcohol. Back on protocol tomorrow."},
+    bedtime:"21:30",kcal:2200,protein:"170g",
+    nutrition:{breakfast:"Greek yogurt + oats + blueberries + flaxseeds (490 kcal · 30g protein)",lunch:"Lentil soup + kale + garlic + ginger + carrots (400 kcal · 22g protein)",dinner:"CHEAT MEAL — 3 weeks clean",prebed:"Kefir + pumpkin seeds (170 kcal · 14g protein)"},
+    tip:"Anxiety is now measurably lower than when you were using cannabis. Weed was generating the anxiety it claimed to relieve.",tags:["3 weeks","anxiety lower","milestone","cheat meal","Sunday"]},
+
+  22:{title:"Long run prep — tempo",
+    training:{type:"tempo",label:"Tempo run — 6 km",start:"16:30",end:"17:45",detail:"Run at 10K effort — hard but controlled. Sharpens marathon pace."},
+    swim:{label:"Swim — 30 min easy",start:"07:00",end:"07:35",detail:"Pre-long-run easy swim. Loose, no effort. Prepares body without fatigue."},
+    med:{label:"Race day visualisation",start:"21:00",end:"21:12",detail:"Eyes closed. Mentally run the full marathon — start, km 10, km 25, km 35, the finish. Feel it completely."},
+    bedtime:"21:00",kcal:2800,protein:"170g",
+    nutrition:{breakfast:"Oats + banana + frozen berries + flaxseeds (520 kcal · 24g protein)",lunch:"Chicken thighs + white rice + spinach + garlic + turmeric (640 kcal · 48g protein)",dinner:"Chicken thighs + white rice DOUBLE + beetroot + kale — CARB LOAD (820 kcal · 54g protein)",prebed:"Cottage cheese + frozen berries (190 kcal · 27g protein)"},
+    tip:"Carb load tonight for tomorrow's 25km. Double rice. Beetroot for nitrates.",tags:["tempo","carb load","long run prep","Monday"]},
+
+  23:{title:"Long run — 25 km",
+    training:{type:"longrun",label:"Long run — 25 km",start:"16:30",end:"19:15",detail:"First time past 25km. Food at km 12–13. Last 5km at target marathon effort."},
+    med:{label:"Post-run gratitude",start:"20:00",end:"20:08",detail:"Sit quietly after recovery meal. Notice what your body just did. 25km substance-free."},
+    bedtime:"21:30",kcal:3200,protein:"170g",
+    nutrition:{breakfast:"Oats + banana (2 hrs before — 380 kcal)",lunch:"RECOVERY within 45 min: white rice + beef mince + spinach (780 kcal · 55g protein)",dinner:"Salmon + sweet potato + broccoli + ginger + olive oil (670 kcal · 42g protein)",prebed:"Greek yogurt + pumpkin seeds (230 kcal · 22g protein)"},
+    tip:"Deep sleep is now significantly better than when using. All that overnight recovery is building your marathon fitness.",tags:["sleep quality","long run 25km","Tuesday"]},
+
+  24:{title:"25 km absorbed",
+    training:{type:"rest",label:"Full rest day",start:"09:00",end:"09:20",detail:"Complete rest. Eat big. Sleep big."},
+    hs:{label:"Gentle handstand session",start:"06:30",end:"06:45",detail:"Just a few wall holds. No intensity. Moving the body helps recovery."},
+    swim:{label:"Recovery swim — 30 min",start:"07:00",end:"07:35",detail:"After 25km, swimming is the best recovery activity. Weightless, joint decompression."},
+    med:{label:"Yoga Nidra — deep recovery",start:"14:00",end:"14:25",detail:"Lie down, use a Yoga Nidra recording. Shown to restore the body as effectively as sleep in some studies."},
+    bedtime:"21:00",kcal:2200,protein:"170g",
+    nutrition:{breakfast:"Greek yogurt + oats + frozen berries + flaxseeds (490 kcal · 30g protein)",lunch:"Lentils + sweet potato + kale + garlic + turmeric (460 kcal · 26g protein)",dinner:"Chicken thighs + white rice + broccoli + ginger (660 kcal · 48g protein)",prebed:"Cottage cheese + frozen berries + dark chocolate (230 kcal · 27g protein)"},
+    tip:"You just ran 25km substance-free. Rest today is training.",tags:["recovery","rest priority","Wednesday"]},
+
+  25:{title:"Lung capacity milestone",
+    training:{type:"run",label:"Easy run — 8 km",start:"16:30",end:"18:00",detail:"Easy. Compare breathing to week 1. That gap is real VO2 max improvement."},
+    hs:{label:"Freestanding HS practice",start:"06:30",end:"06:50",detail:"Goal: hold freestanding for 3+ seconds at least once. Use fingertip pressure to steer."},
+    med:{label:"Box breathing — morning practice",start:"06:00",end:"06:15",detail:"Make this a morning non-negotiable. After 3 weeks it will feel as natural as brushing teeth."},
+    bedtime:"21:30",kcal:2700,protein:"170g",
+    nutrition:{breakfast:"Oats + banana + kefir + flaxseeds (510 kcal · 26g protein)",lunch:"Sardines + white rice + beetroot + carrots + turmeric (510 kcal · 36g protein)",dinner:"Beef mince + broccoli + sweet potato + garlic + olive oil (700 kcal · 52g protein)",prebed:"Greek yogurt + pumpkin seeds (230 kcal · 22g protein)"},
+    tip:"VO2 max measurably improves 2–4 weeks after quitting nicotine. You're breathing better than you have in years.",tags:["lung capacity","nicotine recovery","Thursday"]},
+
+  26:{title:"Body composition shifting",
+    training:{type:"gym",label:"Gym — upper + core",start:"16:30",end:"18:00",detail:"Pull-ups 4×8, rows 4×10, press 3×10-12, dead bugs, pallof press, hollow hold."},
+    hs:{label:"Handstand pushup progressions",start:"06:30",end:"06:45",detail:"Pike pushups on floor 3×8, then wall-facing HS holds 3×15 sec. Builds correct hollow position."},
+    med:{label:"Body composition journalling",start:"06:00",end:"06:12",detail:"Write: what physical changes do you notice? Energy, posture, face, skin. Tracking this makes the transformation real."},
+    bedtime:"21:30",kcal:2700,protein:"170g",
+    nutrition:{breakfast:"3 eggs + spinach + banana (480 kcal · 32g protein)",lunch:"Chicken thighs + white rice + kale + garlic (640 kcal · 48g protein)",dinner:"Lentil soup + sweet potato + broccoli + ginger + turmeric (460 kcal · 26g protein)",prebed:"Cottage cheese + frozen berries (190 kcal · 27g protein)"},
+    tip:"Physique changes visible around now. Better sleep = more growth hormone overnight. Clean eating = less inflammation = better muscle definition.",tags:["body composition","physique","Friday"]},
+
+  27:{title:"Mental clarity peak",
+    training:{type:"run",label:"Easy run — 8 km",start:"08:00",end:"09:30",detail:"Easy run. No headphones today — mindful run, feel the clarity."},
+    swim:{label:"Swim — 40 min",start:"10:00",end:"10:50",detail:"20 min easy + 8×50m at solid effort, 30 sec rest. You're noticeably fitter than week 1."},
+    med:{label:"Mindful run — no music",start:"08:00",end:"09:30",detail:"Run today's 8km without headphones. Tune into breath, footfall, environment. Moving meditation — builds marathon mental toughness."},
+    bedtime:"21:30",kcal:2700,protein:"170g",
+    nutrition:{breakfast:"Oats + frozen berries + Greek yogurt + flaxseeds (520 kcal · 30g protein)",lunch:"Beef mince + white rice + beetroot + spinach (660 kcal · 50g protein)",dinner:"Salmon + sweet potato + kale + olive oil + garlic (670 kcal · 42g protein)",prebed:"Cottage cheese + dark chocolate (200 kcal · 27g protein)"},
+    tip:"Cognitive function significantly sharper than day 1. Use your morning deep work window — this is peak human productivity.",tags:["mental clarity","focus","dopamine","Saturday"]},
+
+  28:{title:"Phase 2 complete — 4 weeks",
+    training:{type:"gym",label:"Gym — legs",start:"09:00",end:"10:30",detail:"Hip thrusts 4×12, Bulgarian split squats 4×8, single-leg RDL 3×8. Last hard leg session before peak build."},
+    hs:{label:"4-week HS milestone session",start:"07:30",end:"07:50",detail:"Best freestanding attempts yet. Video yourself. Compare to day 1 wall holds."},
+    med:{label:"Month 1 reflection journalling",start:"11:00",end:"11:25",detail:"Full review: who were you on day 1? What's different? What are you proud of? What do you want the next 34 days to build?"},
+    cheat:{label:"Cheat meal — 4 weeks milestone",detail:"Four weeks deserves a proper reward. Go somewhere nice. Sit down, enjoy it. No alcohol. Phase 3 tomorrow."},
+    bedtime:"21:30",kcal:2700,protein:"170g",
+    nutrition:{breakfast:"Oats + banana + kefir (480 kcal · 22g protein)",lunch:"Sardines + white rice + broccoli + ginger + turmeric (490 kcal · 36g protein)",dinner:"CHEAT MEAL — celebrate 4 weeks",prebed:"Cottage cheese + frozen berries (190 kcal · 27g protein)"},
+    tip:"Four weeks substance-free. Dopamine system largely rebuilt. Phase 3 starts tomorrow — the real transformation.",tags:["phase 2 complete","4 weeks","milestone","cheat meal","Sunday"]},
+
+  29:{title:"Phase 3 — peak training",
+    training:{type:"longrun",label:"Long run — 28 km",start:"16:30",end:"19:30",detail:"Biggest run so far. First 20km like a warm-up. Gel or banana at km 14 and km 21."},
+    med:{label:"Pre-run visualisation",start:"16:15",end:"16:25",detail:"Eyes closed, 8 min. See yourself running 28km strong. Feel the last 5km — not comfortable, but manageable."},
+    bedtime:"21:00",kcal:3200,protein:"170g",
+    nutrition:{breakfast:"Oats + banana (2 hrs before — 380 kcal)",lunch:"RECOVERY within 45 min: white rice + beef mince + spinach + olive oil (780 kcal · 55g protein)",dinner:"Lentils + sweet potato + kale + garlic + ginger + kefir (500 kcal · 30g protein)",prebed:"Greek yogurt + pumpkin seeds (230 kcal · 22g protein)"},
+    tip:"Peak training phase. Your physiology is fully substance-free. The next 3 weeks produce the most significant gains of your life.",tags:["phase 3","long run 28km","peak training","Monday"]},
+
+  30:{title:"One month clean",
+    training:{type:"rest",label:"Full rest — deep recovery",start:"09:00",end:"09:20",detail:"28km yesterday. Rest completely."},
+    hs:{label:"Freestanding HS — quality session",start:"06:30",end:"06:50",detail:"One month of practice. Should be holding freestanding 3–8 seconds now. Focus on the entry."},
+    swim:{label:"Recovery swim — 35 min",start:"07:00",end:"07:45",detail:"After 28km, this is essential. Easy freestyle, long strokes."},
+    med:{label:"30-day milestone — silent sit",start:"09:30",end:"09:47",detail:"15 min silence, no guidance. Notice how different silence feels vs day 1. This is what a clean nervous system feels like."},
+    bedtime:"21:00",kcal:2200,protein:"170g",
+    nutrition:{breakfast:"Greek yogurt + oats + blueberries + flaxseeds (490 kcal · 30g protein)",lunch:"Chicken thighs + white rice + broccoli + garlic (640 kcal · 48g protein)",dinner:"Salmon + sweet potato + spinach + olive oil + ginger (670 kcal · 42g protein)",prebed:"Kefir + dark chocolate (200 kcal · 12g protein)"},
+    tip:"30 days. The point where lifestyle habits statistically become self-sustaining. Your new identity is established.",tags:["30 days","habit locked","milestone","Tuesday"]},
+
+  31:{title:"Recovery week begins",
+    training:{type:"run",label:"Easy run — 6 km",start:"16:30",end:"17:45",detail:"Deliberately short and slow. This week is recovery, not performance."},
+    hs:{label:"Handstand — balance refinement",start:"06:30",end:"06:50",detail:"Slow, controlled kick-ups. Focus on fingertip steering."},
+    med:{label:"Gratitude + body appreciation",start:"06:00",end:"06:12",detail:"Write specifically about what your body has done this month. 28km runs. Gym sessions. Clean eating."},
+    bedtime:"21:30",kcal:2500,protein:"170g",
+    nutrition:{breakfast:"Oats + banana + kefir + flaxseeds (510 kcal · 26g protein)",lunch:"Sardines + white rice + beetroot + carrots (500 kcal · 36g protein)",dinner:"Beef mince + sweet potato + broccoli + turmeric + ginger (680 kcal · 50g protein)",prebed:"Cottage cheese + frozen berries (190 kcal · 27g protein)"},
+    tip:"Recovery weeks feel wrong but are essential. Your body is consolidating 4 weeks of hard gains.",tags:["recovery week","deload","Wednesday"]},
+
+  32:{title:"Beetroot protocol",
+    training:{type:"gym",label:"Gym — upper + core",start:"16:30",end:"18:00",detail:"Full session. Well-rested — these should feel strong."},
+    swim:{label:"Swim — 40 min",start:"07:00",end:"07:50",detail:"8×50m at strong effort, 30 sec rest. Swim fitness has improved significantly."},
+    med:{label:"Box breathing + focus intention",start:"16:15",end:"16:25",detail:"Before gym: 10 rounds box breathing. Set one clear intention for the session."},
+    bedtime:"21:30",kcal:2700,protein:"170g",
+    nutrition:{breakfast:"3 eggs + spinach + banana (480 kcal · 32g protein)",lunch:"Chicken thighs + white rice + kale + garlic + turmeric (640 kcal · 48g protein)",dinner:"Lentil soup + sweet potato + BEETROOT + ginger (460 kcal · 24g protein)",prebed:"Cottage cheese + pumpkin seeds (200 kcal · 28g protein)"},
+    tip:"Eat beetroot today AND tomorrow. Nitrates peak 12–24 hrs after eating — prime cardiovascular system for Sunday's run.",tags:["beetroot","nitrates","performance","Thursday"]},
+
+  33:{title:"Screen-free day",
+    training:{type:"run",label:"Easy run — 6 km",start:"16:30",end:"17:45",detail:"Easy. Body is recovered. Keep it comfortable."},
+    hs:{label:"Freestanding HS — personal best",start:"06:30",end:"06:50",detail:"Warm up with 5 wall holds, then 10 quality freestanding attempts. Go for your longest hold."},
+    med:{label:"Full screen-free day",start:"06:00",end:"21:00",detail:"No phone, no laptop, no TV from wake to 8pm. Read, cook, walk, stretch, call someone. Your dopamine system will thank you."},
+    bedtime:"21:30",kcal:2500,protein:"170g",
+    nutrition:{breakfast:"Oats + frozen berries + Greek yogurt + flaxseeds (520 kcal · 30g protein)",lunch:"Beef mince + white rice + broccoli + garlic (700 kcal · 52g protein)",dinner:"Salmon + sweet potato + kale + olive oil (660 kcal · 42g protein)",prebed:"Greek yogurt + frozen berries + dark chocolate (250 kcal · 22g protein)"},
+    tip:"One full screen-free day per week from now on. Your brain needs unstructured time — this is where insight comes from.",tags:["digital detox","screen-free","Friday"]},
+
+  34:{title:"Recovery long run",
+    training:{type:"longrun",label:"Recovery long run — 18 km",start:"08:00",end:"10:00",detail:"Deliberately slow. Moving blood through tired muscles. Walk if you want."},
+    swim:{label:"Pre-run swim — 20 min easy",start:"07:00",end:"07:25",detail:"Morning swim before the long run. Loose and easy."},
+    med:{label:"Mindful run — no music",start:"08:00",end:"10:00",detail:"Run all 18km without headphones. Builds the mental stamina for the marathon's silent kilometres."},
+    bedtime:"21:30",kcal:2900,protein:"170g",
+    nutrition:{breakfast:"Oats + banana (90 min before — 380 kcal)",lunch:"RECOVERY: white rice + chicken thighs + spinach (680 kcal · 50g protein)",dinner:"Lentils + sweet potato + broccoli + garlic + ginger + turmeric (480 kcal · 26g protein)",prebed:"Cottage cheese + frozen berries (190 kcal · 27g protein)"},
+    tip:"18km feels too easy. That's the point. This week absorbs the gains from the past 4 weeks.",tags:["recovery run 18km","deload","Saturday"]},
+
+  35:{title:"Five weeks — visible changes",
+    training:{type:"rest",label:"Rest day",start:"09:00",end:"09:20",detail:"Rest. Eat well. Sunday."},
+    hs:{label:"Handstand + L-sit practice",start:"08:00",end:"08:20",detail:"HS practice, then L-sit holds 3×10 sec. Builds core for running posture."},
+    med:{label:"Week 5 reflection + visualisation",start:"09:30",end:"09:55",detail:"10 min writing: what's visibly different? Then 10 min visualisation of the marathon finish line. Make it vivid."},
+    cheat:{label:"Cheat meal — 5 weeks earned",detail:"Proper sit-down meal somewhere you enjoy. One meal. No alcohol."},
+    bedtime:"21:30",kcal:2200,protein:"170g",
+    nutrition:{breakfast:"Greek yogurt + oats + blueberries + flaxseeds (490 kcal · 30g protein)",lunch:"Chicken thighs + white rice + beetroot + kale (640 kcal · 48g protein)",dinner:"CHEAT MEAL — 5 weeks earned it",prebed:"Kefir + dark chocolate + pumpkin seeds (210 kcal · 14g protein)"},
+    tip:"Five weeks clean. Look at your skin, eyes, posture — all measurably better.",tags:["5 weeks","visible changes","cheat meal","Sunday"]},
+
+  36:{title:"Strength peak week",
+    training:{type:"run",label:"Easy run — 8 km",start:"16:30",end:"18:00",detail:"Legs fresh from recovery week. Use this run to feel the difference."},
+    hs:{label:"Wall-facing HS holds",start:"06:30",end:"06:45",detail:"Face the wall (chest in, not back). Forces correct hollow body. 5×20 sec holds."},
+    swim:{label:"Swim — 40 min",start:"07:00",end:"07:50",detail:"10 min easy + 10×50m at race pace effort, 20 sec rest. Peak swim fitness session."},
+    med:{label:"Cold exposure + Wim Hof",start:"07:55",end:"08:10",detail:"Wim Hof round then 90 sec cold. 3–4 hour dopamine and energy boost."},
+    bedtime:"21:30",kcal:2700,protein:"170g",
+    nutrition:{breakfast:"Oats + banana + kefir + flaxseeds (510 kcal · 26g protein)",lunch:"Sardines + white rice + spinach + garlic + turmeric (500 kcal · 36g protein)",dinner:"Chicken thighs + sweet potato + broccoli + ginger (660 kcal · 46g protein)",prebed:"Cottage cheese + frozen berries (190 kcal · 27g protein)"},
+    tip:"Peak strength right now — clean sleep, no substance suppression, high protein. Note your gym numbers today.",tags:["peak strength","Monday"]},
+
+  37:{title:"Coffee optional + gym PRs",
+    training:{type:"gym",label:"Gym — legs (peak strength)",start:"16:30",end:"18:00",detail:"Bulgarian split squats 4×8, hip thrusts 4×12, single-leg RDL 4×8, step-ups 3×10. Aim for PRs."},
+    hs:{label:"Freestanding HS — extended session",start:"06:30",end:"06:55",detail:"Longest dedicated session. Go for 5–10 sec holds. If getting 10+, start hand-walking."},
+    med:{label:"Strength journalling",start:"06:00",end:"06:12",detail:"Write: gym numbers today vs day 2. What's the difference? Document the proof of what clean living does to a body."},
+    bedtime:"21:30",kcal:2700,protein:"170g",
+    nutrition:{breakfast:"Oats + banana + 1 coffee (optional, not daily — 520 kcal · 24g protein)",lunch:"Beef mince + white rice + broccoli + garlic + turmeric (700 kcal · 52g protein)",dinner:"Salmon + sweet potato + kale + olive oil + ginger (670 kcal · 42g protein)",prebed:"Cottage cheese + frozen berries (190 kcal · 27g protein)"},
+    tip:"One coffee before Sunday's long run is fine now. Don't restart the daily habit — use it as a performance tool.",tags:["coffee optional","gym PR","Tuesday"]},
+
+  38:{title:"Tempo fitness test",
+    training:{type:"tempo",label:"Tempo run — 6 km",start:"16:30",end:"17:45",detail:"Run at 10K effort and note your pace. Compare to day 12. The gap shows how much fitness you've gained."},
+    swim:{label:"Swim — 35 min",start:"07:00",end:"07:45",detail:"Easy 20 min + 6×75m at solid effort, 45 sec rest. Longer intervals now."},
+    med:{label:"Box breathing — race pace simulation",start:"16:15",end:"16:25",detail:"10 rounds box breathing. Then run 1km at race pace staying completely calm. Learn to breathe easy at race effort."},
+    bedtime:"21:30",kcal:2700,protein:"170g",
+    nutrition:{breakfast:"3 eggs + spinach + banana (480 kcal · 32g protein)",lunch:"Chicken thighs + white rice + beetroot + kale + turmeric (650 kcal · 50g protein)",dinner:"Lentil soup + sweet potato + broccoli + garlic + ginger (460 kcal · 24g protein)",prebed:"Greek yogurt + pumpkin seeds + dark chocolate (250 kcal · 22g protein)"},
+    tip:"Tempo pace noticeably faster than week 2. Compound effect of clean sleep, no nicotine, and consistent training.",tags:["tempo","fitness test","Wednesday"]},
+
+  39:{title:"Gut health check",
+    training:{type:"run",label:"Easy run — 8 km",start:"16:30",end:"18:00",detail:"Easy. Conversational pace."},
+    hs:{label:"HS + handstand walking attempts",start:"06:30",end:"06:50",detail:"After solid holds, try walking on your hands 1–2 steps. Even 1 step counts."},
+    med:{label:"Mindful eating practice",start:"07:00",end:"07:00",detail:"Today eat all meals without screens. Sit at a table, eat slowly, taste everything. Improves digestion and is a form of sensory presence practice."},
+    bedtime:"21:30",kcal:2700,protein:"170g",
+    nutrition:{breakfast:"Oats + frozen berries + kefir + flaxseeds (520 kcal · 28g protein)",lunch:"Sardines + white rice + spinach + garlic (490 kcal · 36g protein)",dinner:"Beef mince + sweet potato + broccoli + ginger + turmeric (680 kcal · 50g protein)",prebed:"Cottage cheese + frozen berries (190 kcal · 27g protein)"},
+    tip:"Kefir + lentils for 5+ weeks should have noticeably improved digestion. Better gut = better serotonin = better mood baseline.",tags:["gut health","microbiome","Thursday"]},
+
+  40:{title:"Long run 32 km — peak run",
+    training:{type:"longrun",label:"Long run — 32 km",start:"16:30",end:"20:00",detail:"Hardest training day. First 20km like a warm-up. Gel/banana at km 10, 18, 25. Final 7km at marathon race pace."},
+    med:{label:"Pre-run centering",start:"16:15",end:"16:25",detail:"10 rounds box breathing. Clear intention: not to finish fast, but to run smart."},
+    bedtime:"21:00",kcal:3400,protein:"180g",
+    nutrition:{breakfast:"Oats + banana (2 hrs before — 380 kcal)",lunch:"RECOVERY within 45 min: white rice DOUBLE + beef mince + spinach (880 kcal · 60g protein)",dinner:"Lentils + sweet potato + kale + garlic + ginger + kefir (500 kcal · 30g protein)",prebed:"Cottage cheese + pumpkin seeds (200 kcal · 28g protein)"},
+    tip:"The last 7km shows you exactly what km 35–42 of the marathon feels like. That discomfort is your training working.",tags:["long run 32km","peak run","Friday"]},
+
+  41:{title:"Peak run recovery",
+    training:{type:"rest",label:"Full rest — deep recovery",start:"09:00",end:"09:15",detail:"32km yesterday. Do nothing. Walk 15 min maximum."},
+    hs:{label:"Gentle HS — movement only",start:"06:30",end:"06:45",detail:"Just wall holds, no intensity. Upside-down blood flow is genuinely restorative."},
+    swim:{label:"Recovery swim — 40 min",start:"07:00",end:"07:50",detail:"After 32km, the most important swim of the protocol. Easy, long strokes. Let the water do the work."},
+    med:{label:"Yoga Nidra — full recovery",start:"14:00",end:"14:28",detail:"Put on a 25 min Yoga Nidra recording and lie flat after your swim. Deepest active recovery practice available."},
+    bedtime:"21:00",kcal:2200,protein:"170g",
+    nutrition:{breakfast:"Greek yogurt + oats + blueberries + flaxseeds (490 kcal · 30g protein)",lunch:"Chicken thighs + white rice + broccoli + turmeric (640 kcal · 48g protein)",dinner:"Salmon + sweet potato + spinach + olive oil + ginger (670 kcal · 42g protein)",prebed:"Kefir + dark chocolate (200 kcal · 12g protein)"},
+    tip:"You just ran 32km substance-free. The marathon is now shorter than what you did yesterday.",tags:["peak complete","deep recovery","Saturday"]},
+
+  42:{title:"Race strategy",
+    training:{type:"run",label:"Easy run — 8 km",start:"09:00",end:"10:30",detail:"Easy recovery run. Notice how legs feel 2 days after 32km — that's your recovery baseline."},
+    hs:{label:"Freestanding HS — consistency",start:"08:00",end:"08:20",detail:"Aim for 5 holds of 5+ seconds each. Consistency matters more than max hold now."},
+    med:{label:"Race strategy visualisation",start:"11:00",end:"11:15",detail:"Eyes closed. Run the race mentally in segments: km 0–10, km 10–21, km 21–30, km 30–38, km 38–42. Plan what you'll think at each point."},
+    bedtime:"21:30",kcal:2700,protein:"170g",
+    nutrition:{breakfast:"Oats + banana + kefir + flaxseeds (510 kcal · 26g protein)",lunch:"Sardines + white rice + beetroot + carrots (500 kcal · 36g protein)",dinner:"Beef mince + sweet potato + broccoli + garlic + ginger (690 kcal · 52g protein)",prebed:"Cottage cheese + frozen berries (190 kcal · 27g protein)"},
+    tip:"Sub-4hr = 5:41/km. Sub-4:30 = 6:24/km. Sub-5hr = 7:06/km. Practice your target pace this week.",tags:["race strategy","pacing","Sunday"]},
+
+  43:{title:"Mental rehearsal",
+    training:{type:"gym",label:"Gym — upper + core",start:"16:30",end:"18:00",detail:"Full session. Note how much stronger you are vs day 2."},
+    swim:{label:"Swim — 40 min",start:"07:00",end:"07:50",detail:"Last hard swim session. 10 min warm up + 10×50m fast, 20 sec rest. After this, swimming is recovery only."},
+    med:{label:"Adversity rehearsal",start:"06:00",end:"06:15",detail:"Imagine km 35 of the marathon — it hurts, you want to stop. Practice staying calm, breathing slowly, saying the words you've planned. Athletes who rehearse adversity perform significantly better when it arrives."},
+    bedtime:"21:30",kcal:2700,protein:"170g",
+    nutrition:{breakfast:"3 eggs + spinach + banana (480 kcal · 32g protein)",lunch:"Chicken thighs + white rice + kale + garlic + turmeric (640 kcal · 48g protein)",dinner:"Lentils + sweet potato + broccoli + ginger (480 kcal · 28g protein)",prebed:"Cottage cheese + pumpkin seeds (200 kcal · 28g protein)"},
+    tip:"Visualise the hard parts specifically. km 35–38 will be genuinely difficult — planning your response in advance is what separates finishers from DNFs.",tags:["mental training","visualisation","Monday"]},
+
+  44:{title:"Last hard leg session",
+    training:{type:"gym",label:"Gym — legs (last heavy week)",start:"16:30",end:"18:00",detail:"Hip thrusts 4×12, split squats 4×8, single-leg RDL 3×8. Last heavy leg training before taper."},
+    hs:{label:"HS — peak skill session",start:"06:30",end:"06:55",detail:"Best freestanding practice of the protocol. Record your longest hold. Last high-quality HS session."},
+    med:{label:"Gratitude for the body",start:"06:00",end:"06:12",detail:"Write specifically about your physical transformation. What can your body do now that it couldn't 44 days ago? This is the evidence."},
+    bedtime:"21:30",kcal:2700,protein:"170g",
+    nutrition:{breakfast:"Oats + frozen berries + Greek yogurt + flaxseeds (520 kcal · 30g protein)",lunch:"Beef mince + white rice + broccoli + garlic (700 kcal · 52g protein)",dinner:"Chicken thighs + sweet potato + kale + olive oil + ginger + turmeric (670 kcal · 48g protein)",prebed:"Greek yogurt + frozen berries + dark chocolate (250 kcal · 22g protein)"},
+    tip:"Last heavy gym week. No new exercises. Focus on what you know.",tags:["gym","last heavy week","taper prep","Tuesday"]},
+
+  45:{title:"Six weeks — rebuilt",
+    training:{type:"tempo",label:"Tempo run — 5 km",start:"16:30",end:"17:40",detail:"Short and sharp. 5km at 10K effort, then done."},
+    swim:{label:"Easy swim — 25 min",start:"07:00",end:"07:30",detail:"Loose, recovery only. Last swim with volume."},
+    med:{label:"6-week full review",start:"06:00",end:"06:22",detail:"Write everything: substances quit, training done, body changes, mind changes. This document is evidence. Read it when tempted — on day 63, day 100, whenever."},
+    cheat:{label:"Last cheat meal before race",detail:"Last proper cheat meal. Enjoy a full meal of anything. After this, nutrition is strict for 21 days. No alcohol."},
+    bedtime:"21:30",kcal:2500,protein:"170g",
+    nutrition:{breakfast:"Oats + banana + kefir (480 kcal · 22g protein)",lunch:"Sardines + white rice + beetroot + spinach + turmeric (500 kcal · 36g protein)",dinner:"CHEAT MEAL — last big one before taper",prebed:"Cottage cheese + frozen berries (190 kcal · 27g protein)"},
+    tip:"Six weeks done. Aerobic engine, sleep architecture, and dopamine system all rebuilt. Now protect the work.",tags:["6 weeks","cheat meal","taper next","Wednesday"]},
+
+  46:{title:"Second 32 km — proof run",
+    training:{type:"longrun",label:"Long run — 32 km",start:"16:30",end:"20:00",detail:"Same as day 40 but you'll feel stronger. First 22km easy, last 10km at race pace. Final proof."},
+    med:{label:"Pre-run: same centering ritual",start:"16:15",end:"16:25",detail:"Same box breathing ritual as day 40. Rituals before big efforts are powerful — your nervous system learns to associate the breathing with performing well."},
+    bedtime:"21:00",kcal:3400,protein:"180g",
+    nutrition:{breakfast:"Oats + banana (2 hrs before — 380 kcal)",lunch:"RECOVERY within 45 min: white rice + beef mince + spinach + olive oil (780 kcal · 55g protein)",dinner:"Lentils + sweet potato + kale + garlic + ginger + kefir (500 kcal · 30g protein)",prebed:"Greek yogurt + pumpkin seeds (230 kcal · 22g protein)"},
+    tip:"After this run, taper begins. Everything from here is preservation. You've done the work.",tags:["long run 32km","final peak","Thursday"]},
+
+  47:{title:"Taper begins",
+    training:{type:"rest",label:"Full rest day",start:"09:00",end:"09:15",detail:"Complete rest. Eat big. Sleep 9+ hours."},
+    hs:{label:"Light HS session",start:"06:30",end:"06:45",detail:"Easy wall holds only. The skill is locked in — just maintain."},
+    swim:{label:"Recovery swim — 30 min easy",start:"07:00",end:"07:35",detail:"Gentle post-32km recovery. Easy pace only. No sets."},
+    med:{label:"Taper anxiety acknowledgement",start:"09:30",end:"09:42",detail:"Write: what is the taper anxiety saying? Then write the truth: muscles are supercompensating, storing glycogen, repairing. The taper is the training."},
+    bedtime:"21:30",kcal:2500,protein:"170g",
+    nutrition:{breakfast:"Greek yogurt + oats + blueberries + flaxseeds (490 kcal · 30g protein)",lunch:"Chicken thighs + white rice + broccoli + garlic (640 kcal · 48g protein)",dinner:"Beef mince + sweet potato + spinach + olive oil + turmeric + ginger (680 kcal · 50g protein)",prebed:"Cottage cheese + dark chocolate + frozen berries (230 kcal · 27g protein)"},
+    tip:"Taper madness is real. Trust what 47 days of work has built.",tags:["taper","rest","deep recovery","Friday"]},
+
+  48:{title:"Anti-inflammatory priority",
+    training:{type:"run",label:"Easy run — 6 km",start:"08:00",end:"09:00",detail:"Easy. Short. Just keeping the legs moving. Saturday."},
+    hs:{label:"HS maintenance — 10 min",start:"07:00",end:"07:12",detail:"Wall holds only. Keep wrists and shoulders moving."},
+    med:{label:"Box breathing — twice daily",start:"06:00",end:"06:12",detail:"Morning and evening this week. Keeping cortisol low through breathing is one of the most effective legal performance tools available."},
+    bedtime:"21:30",kcal:2500,protein:"170g",
+    nutrition:{breakfast:"Oats + banana + kefir + flaxseeds (510 kcal · 26g protein)",lunch:"Sardines + white rice + beetroot + kale + TURMERIC (500 kcal · 36g protein)",dinner:"Chicken thighs + sweet potato + broccoli + GINGER + garlic (650 kcal · 46g protein)",prebed:"Cottage cheese + frozen berries (190 kcal · 27g protein)"},
+    tip:"Turmeric + ginger at every meal this week. Best natural anti-inflammatory stack available.",tags:["anti-inflammatory","recovery","taper","Saturday"]},
+
+  49:{title:"Seven weeks — new baseline",
+    training:{type:"gym",label:"Gym — light upper",start:"09:00",end:"09:35",detail:"Moderate weight, 3×10 on main lifts. No leg work. 30 min max."},
+    swim:{label:"Easy swim — 20 min",start:"10:00",end:"10:25",detail:"Taper swim. Easy, relaxed."},
+    med:{label:"Silent sit — 15 min",start:"11:00",end:"11:17",detail:"No guidance, no timer checking. 15 min silence. After 7 weeks of breathwork practice, this feels genuinely different from day 1."},
+    bedtime:"21:30",kcal:2500,protein:"170g",
+    nutrition:{breakfast:"3 eggs + spinach + banana (480 kcal · 32g protein)",lunch:"Beef mince + white rice + broccoli + garlic + turmeric (700 kcal · 52g protein)",dinner:"Salmon + sweet potato + kale + olive oil + ginger (670 kcal · 42g protein)",prebed:"Cottage cheese + pumpkin seeds (200 kcal · 28g protein)"},
+    tip:"Seven weeks substance-free. Your nervous system has fully recalibrated. This is your new normal.",tags:["7 weeks","new baseline","transformation","Sunday"]},
+
+  50:{title:"Phase 3 complete",
+    training:{type:"run",label:"Easy run — 8 km",start:"16:30",end:"18:00",detail:"Last longer easy run. Enjoy it."},
+    hs:{label:"HS — enjoyment session",start:"06:30",end:"06:50",detail:"No pressure. Play with the handstand. Celebrate how far you've come from day 1 wall holds."},
+    med:{label:"Race day mental rehearsal",start:"21:00",end:"21:18",detail:"Full race visualisation. Every kilometre. How you feel at the start, middle, and crossing the finish line. Make the finish scene as vivid as possible."},
+    bedtime:"21:30",kcal:2700,protein:"170g",
+    nutrition:{breakfast:"Oats + frozen berries + Greek yogurt + flaxseeds (520 kcal · 30g protein)",lunch:"Chicken thighs + white rice + beetroot + spinach (650 kcal · 50g protein)",dinner:"Lentils + sweet potato + broccoli + garlic + ginger + turmeric (480 kcal · 26g protein)",prebed:"Greek yogurt + kefir (220 kcal · 20g protein)"},
+    tip:"Peak training complete. The marathon is won in training. You've done the work.",tags:["phase 3 complete","taper next","Monday"]},
+
+  51:{title:"Taper — trust the process",
+    training:{type:"rest",label:"Rest day",start:"09:00",end:"09:15",detail:"Volume drops this week. 12km total."},
+    hs:{label:"Light HS — 10 min",start:"06:30",end:"06:42",detail:"Wall holds. Gentle. Keep wrists and shoulders moving."},
+    med:{label:"Fear inventory journalling",start:"06:00",end:"06:17",detail:"Write every fear about race day. Then for each one, write the truth. 'What if I hit the wall?' — I've run 32km twice. I know what that feels like. I've trained for this."},
+    bedtime:"21:30",kcal:2500,protein:"170g",
+    nutrition:{breakfast:"Oats + banana + kefir (480 kcal · 22g protein)",lunch:"Sardines + white rice + kale + garlic (490 kcal · 36g protein)",dinner:"Chicken thighs + sweet potato + broccoli + ginger + turmeric (660 kcal · 46g protein)",prebed:"Cottage cheese + frozen berries + dark chocolate (230 kcal · 27g protein)"},
+    tip:"Taper is absorbing fitness, not losing it. Your muscles are storing glycogen right now.",tags:["taper","trust the process","Tuesday"]},
+
+  52:{title:"Taper madness — normal",
+    training:{type:"run",label:"Easy run — 6 km",start:"16:30",end:"17:30",detail:"Easy. Short. Legs will feel heavy — this is normal."},
+    swim:{label:"Easy swim — 20 min",start:"07:00",end:"07:25",detail:"Last swim of the protocol. Gentle and relaxed."},
+    med:{label:"Gratitude — the whole journey",start:"06:00",end:"06:18",detail:"Read back through everything you've written over 52 days. Notice the person who wrote day 1 vs now. Real transformation in your own words."},
+    bedtime:"21:30",kcal:2500,protein:"170g",
+    nutrition:{breakfast:"Oats + frozen berries + Greek yogurt + flaxseeds (520 kcal · 30g protein)",lunch:"Beef mince + white rice + broccoli + garlic + turmeric (700 kcal · 52g protein)",dinner:"Salmon + sweet potato + kale + olive oil + ginger (670 kcal · 42g protein)",prebed:"Cottage cheese + pumpkin seeds (200 kcal · 28g protein)"},
+    tip:"Feeling sluggish and heavy? That's glycogen and water loading into your muscles. It's supposed to feel like this.",tags:["taper madness","Wednesday"]},
+
+  53:{title:"Light gym only",
+    training:{type:"gym",label:"Gym — light full body",start:"16:30",end:"17:05",detail:"2×10 on major lifts, low weight. No leg work. 30 min max."},
+    hs:{label:"Final HS practice",start:"06:30",end:"06:42",detail:"Last handstand session. A few wall holds, a few freestanding attempts. Enjoy it. You've come a long way."},
+    med:{label:"Pre-race breathwork ritual",start:"16:15",end:"16:25",detail:"Practice the exact breathwork you'll use on race morning. 10 rounds box breathing. Know what it feels like so on race morning it's automatic."},
+    bedtime:"21:30",kcal:2500,protein:"170g",
+    nutrition:{breakfast:"3 eggs + spinach + banana (480 kcal · 32g protein)",lunch:"Chicken thighs + white rice + beetroot + spinach (650 kcal · 50g protein)",dinner:"Lentil soup + sweet potato + kale + garlic + ginger (460 kcal · 24g protein)",prebed:"Cottage cheese + frozen berries (190 kcal · 27g protein)"},
+    tip:"Last meaningful gym session. Short, light, familiar. No new anything.",tags:["gym","taper","light session","Thursday"]},
+
+  54:{title:"Race week — logistics",
+    training:{type:"run",label:"Easy run — 5 km + 4 strides",start:"16:30",end:"17:30",detail:"Easy 5km, then 4×100m strides (fast but relaxed). Keep legs sharp."},
+    med:{label:"Logistics meditation",start:"06:00",end:"06:12",detail:"Sit and mentally walk through race morning with zero anxiety. Wake up time. Breakfast. Travel. Start line. Warm up. Removes decision fatigue from race morning."},
+    bedtime:"21:00",kcal:2500,protein:"170g",
+    nutrition:{breakfast:"Oats + banana + kefir + flaxseeds (510 kcal · 26g protein)",lunch:"Sardines + white rice + broccoli + garlic (490 kcal · 36g protein)",dinner:"Chicken thighs + white rice + beetroot + spinach + turmeric (650 kcal · 50g protein)",prebed:"Cottage cheese + frozen berries + dark chocolate (230 kcal · 27g protein)"},
+    tip:"Lay out your race kit tonight. Pin your number. Check the route. Remove all decisions from race morning.",tags:["race prep","logistics","strides","Friday"]},
+
+  55:{title:"Carb load starts",
+    training:{type:"rest",label:"Rest day",start:"09:00",end:"09:15",detail:"Full rest. Carb loading begins. Saturday."},
+    med:{label:"Box breathing — morning + evening",start:"06:00",end:"06:12",detail:"Twice daily from now until race day. Keeps cortisol low and nervous system calm."},
+    bedtime:"21:00",kcal:3000,protein:"150g",
+    nutrition:{breakfast:"Oats LARGE + banana + kefir (600 kcal · 24g protein)",lunch:"Chicken thighs + white rice DOUBLE + broccoli (720 kcal · 52g protein)",dinner:"Beef mince + white rice LARGE + sweet potato + garlic (780 kcal · 54g protein)",prebed:"Cottage cheese + frozen berries (190 kcal · 27g protein)"},
+    tip:"Three days of carb loading. Oats, rice, sweet potato. Reduce fat and fiber slightly. You'll feel bloated — that's glycogen storing with water. Good sign.",tags:["carb loading","race prep","Saturday"]},
+
+  56:{title:"Eight weeks clean",
+    training:{type:"run",label:"Easy run — 4 km",start:"09:00",end:"09:30",detail:"Very short, very easy. Just moving the legs. Sunday."},
+    med:{label:"Silence — 20 min sit",start:"10:00",end:"10:22",detail:"Sit in complete silence. No phone, no music, nothing. 56 days of practice has prepared you for this. Notice how different your mind is from day 1."},
+    bedtime:"21:00",kcal:3000,protein:"150g",
+    nutrition:{breakfast:"Oats LARGE + banana + kefir (600 kcal · 24g protein)",lunch:"White rice LARGE + chicken thighs + spinach (680 kcal · 50g protein)",dinner:"White rice LARGE + beef mince + sweet potato + garlic (760 kcal · 54g protein)",prebed:"Cottage cheese + frozen berries (190 kcal · 27g protein)"},
+    tip:"Eight weeks without weed, nicotine, porn, or sugar. You are physiologically a different person. Remember who you were on day 1.",tags:["8 weeks","transformation complete","carb load day 2","Sunday"]},
+
+  57:{title:"Final training run",
+    training:{type:"run",label:"Easy run — 10 km + strides",start:"16:30",end:"18:00",detail:"Last meaningful run. Easy pace. Feel how light your legs are. End with 4 strides."},
+    med:{label:"Race eve eve visualisation",start:"21:00",end:"21:14",detail:"Full race visualisation — slower and more detailed. Especially km 35–40. See yourself calm, breathing steady, moving forward. This is now a rehearsed memory."},
+    bedtime:"21:00",kcal:2800,protein:"160g",
+    nutrition:{breakfast:"Oats + banana (2 hrs before — 380 kcal)",lunch:"White rice + chicken thighs + spinach + garlic (680 kcal · 50g protein)",dinner:"White rice LARGE + beef mince + sweet potato + BEETROOT (780 kcal · 54g protein)",prebed:"Cottage cheese + kefir (200 kcal · 29g protein)"},
+    tip:"Beetroot at dinner for nitrates. Your legs are ready. The taper has done its job.",tags:["final run","race week","taper complete","Monday"]},
+
+  58:{title:"Race minus 3 days",
+    training:{type:"rest",label:"Rest — complete",start:"09:00",end:"09:15",detail:"No training. Light walk only."},
+    med:{label:"Full body gratitude scan",start:"06:00",end:"06:17",detail:"Lie flat. Start at your feet and slowly thank each part of your body for what it has done over 58 days. Your lungs. Your legs. Your gut. Your heart."},
+    bedtime:"21:00",kcal:3000,protein:"150g",
+    nutrition:{breakfast:"Oats LARGE + banana + kefir (600 kcal · 24g protein)",lunch:"White rice LARGE + chicken thighs + broccoli (700 kcal · 52g protein)",dinner:"White rice LARGE + salmon + kale + olive oil — CARB LOAD DAY 3 (720 kcal · 44g protein)",prebed:"Cottage cheese + frozen berries (190 kcal · 27g protein)"},
+    tip:"Sleep 9 hours tonight. Phone outside bedroom. Everything is locked in.",tags:["carb load day 3","rest","race prep","Tuesday"]},
+
+  59:{title:"Race minus 2 days",
+    training:{type:"run",label:"Shakeout run — 3 km",start:"16:30",end:"17:00",detail:"Very easy 3km jog. Just to feel normal."},
+    med:{label:"Box breathing — race morning rehearsal",start:"06:00",end:"06:12",detail:"Practice the exact routine you'll do tomorrow morning. Wake up. Breathe for 10 min. Eat. This is the final rehearsal."},
+    bedtime:"21:00",kcal:2800,protein:"160g",
+    nutrition:{breakfast:"Oats + banana — familiar (380 kcal)",lunch:"White rice + chicken thighs + spinach (680 kcal · 50g protein)",dinner:"White rice LARGE + beef mince + garlic — familiar foods only (740 kcal · 54g protein)",prebed:"Cottage cheese + frozen berries (190 kcal · 27g protein)"},
+    tip:"Familiar foods only from here. No new foods, no restaurant experiments. 3L water today.",tags:["race minus 2","shakeout","hydration","Wednesday"]},
+
+  60:{title:"Race eve",
+    training:{type:"rest",label:"Rest — full",start:"09:00",end:"09:10",detail:"No running. 10 min walk maximum."},
+    med:{label:"Final meditation — race morning",start:"21:00",end:"21:17",detail:"Sit at the same time you'll sit tomorrow morning. Same position, same breathing. Visualise the start line — noise, crowd, your calm breathing. You've been here before in your mind. Tomorrow is just running it for real."},
+    bedtime:"21:00",kcal:2800,protein:"150g",
+    nutrition:{breakfast:"Oats + banana — simple, familiar (380 kcal)",lunch:"White rice + chicken thighs + spinach (680 kcal · 50g protein)",dinner:"White rice + chicken + garlic — no heavy sauces, no new foods (680 kcal · 50g protein)",prebed:"Small snack if hungry — in bed by 21:00"},
+    tip:"In bed by 21:00. Alarm 3 hrs before race start. Race breakfast at home, not the venue.",tags:["race eve","sleep priority","Thursday"]},
+
+  61:{title:"Race morning",
+    training:{type:"race",label:"Marathon — 42.2 km",start:"Race start",end:"Finish",detail:"Race breakfast 3 hrs before: oats + banana + water. Start conservative. First 10km is a warm-up. Gel every 45 min from km 15. Drink at every station."},
+    med:{label:"10 min box breathing — race morning",start:"06:00",end:"06:12",detail:"Before you leave home. 10 rounds, 4-4-4-4. You've done this 60 times. Your body knows what comes next."},
+    bedtime:"As early as needed",kcal:3400,protein:"as needed",
+    nutrition:{breakfast:"Oats + banana + water (3 hrs before start — 380 kcal)",during:"Gel or banana every 45 min from km 15. Water at every station.",postrace:"Whatever you want. You earned it."},
+    tip:"Start slow. Slower than feels right. The marathon is won in the last 12km. Enjoy every step — you built this.",tags:["MARATHON","race day","61 days of work","Friday"]},
+
+  62:{title:"RACE DAY — May 16",
+    training:{type:"race",label:"Marathon — 42.2 km",start:"Race start",end:"Finish",detail:"You've done 61 days of preparation. Trust every kilometre of training. Start conservative. Run your own race."},
+    med:{label:"10 min box breathing — race morning",start:"06:00",end:"06:12",detail:"Same as always. Breathe. This is just another run. The longest and best one."},
+    bedtime:"Celebrate tonight",kcal:3400,protein:"as needed",
+    nutrition:{breakfast:"Oats + banana + water (3 hrs before start)",during:"Gel or banana every 45 min from km 15. Water at every station.",postrace:"Whatever you want. You earned every bite."},
+    tip:"Start slow. The marathon is run in the last 12km — everything before is positioning. You are ready. Go.",tags:["MARATHON","May 16","race day","you did it","Saturday"]},
+};
+
+// ── SPECIAL DAYS ─────────────────────────────────────────────────────────
+// paycheck: Mar 16 (day 1), Apr 1 (day 17), Apr 15 (day 31), May 1 (day 47), May 15 (day 61)
+// billcheck: Mar 16 (day 1), Mar 30 (day 15), Apr 13 (day 29), Apr 27 (day 43), May 4 (day 50), May 16 (day 62)
+const PAYDAYS  = new Set([1,17,31,47,61]);    // day numbers
+const BILLDAYS = new Set([1,15,29,43,50,62]); // day numbers
+
+// Paycheck info
+const PAYCHECKINFO = {
+  1:  "Month-start paycheck (Mon Mar 16)",
+  17: "Apr 1 paycheck (Wed Apr 1 = first bank day)",
+  31: "15th paycheck (Wed Apr 15)",
+  47: "Month-start paycheck (Fri May 1)",
+  61: "15th paycheck (Fri May 15)",
+};
+
+// ── BADGE BUILDER ─────────────────────────────────────────────────────────
+function mkBadges(dn){
+  const d=D[dn];if(!d)return'';
+  const t=d.training.type;
+  let b='';
+  if(t==='longrun') b+=`<span class="ab ab-lr">${d.training.label.split('—')[1]?.trim()||'long run'}</span>`;
+  else if(t==='run')   b+=`<span class="ab ab-run">${d.training.label.split('—')[1]?.trim()||'run'}</span>`;
+  else if(t==='gym')   b+=`<span class="ab ab-gym">gym</span>`;
+  else if(t==='tempo') b+=`<span class="ab ab-tempo">tempo</span>`;
+  else if(t==='rest')  b+=`<span class="ab ab-rest">rest</span>`;
+  else if(t==='race')  b+=`<span class="ab ab-race">RACE</span>`;
+  if(d.swim)  b+=`<span class="ab ab-swim">swim</span>`;
+  if(d.hs)    b+=`<span class="ab ab-hs">hs</span>`;
+  if(d.med)   b+=`<span class="ab ab-med">med</span>`;
+  if(d.cheat) b+=`<span class="ab ab-cheat">cheat</span>`;
+  if(PAYDAYS.has(dn))  b+=`<span class="ab ab-pay">💰</span>`;
+  if(BILLDAYS.has(dn)) b+=`<span class="ab ab-bill">📋</span>`;
+  if(d.bedtime) b+=`<span class="ab ab-bed">🌙${d.bedtime}</span>`;
+  return b;
+}
+
+// ── CALENDAR BUILD ─────────────────────────────────────────────────────────
+function buildCal(){
+  const _n=new Date();
+  const now=new Date(_n.getFullYear(),_n.getMonth(),_n.getDate());
+  const cal=document.getElementById('cal');
+  const months=[{y:2026,m:2,lbl:'March 2026'},{y:2026,m:3,lbl:'April 2026'},{y:2026,m:4,lbl:'May 2026'}];
+  months.forEach(({y,m,lbl})=>{
+    const block=document.createElement('div');block.className='mblock';
+    const mn=document.createElement('div');mn.className='mname';mn.textContent=lbl;block.appendChild(mn);
+    const dr=document.createElement('div');dr.className='dowrow';
+    ['Mo','Tu','We','Th','Fr','Sa','Su'].forEach(dw=>{const el=document.createElement('div');el.className='dowl';el.textContent=dw;dr.appendChild(el);});
+    block.appendChild(dr);
+    const grid=document.createElement('div');grid.className='calgrid';
+    const firstDay=new Date(y,m,1);
+    const startDow=(firstDay.getDay()+6)%7;
+    const dim=new Date(y,m+1,0).getDate();
+    for(let i=0;i<startDow;i++){const e=document.createElement('div');e.className='day empty';grid.appendChild(e);}
+    for(let dd=1;dd<=dim;dd++){
+      const date=new Date(y,m,dd);
+      const dn=dayNum(date);
+      const isToday=date.getTime()===now.getTime();
+      const isPast=date<now;
+      const ph=phaseOf(dn);
+      const cell=document.createElement('div');cell.className='day';
+      if(dn>=1&&dn<=62){
+        cell.classList.add(ph);
+        if(isPast&&!isToday)cell.classList.add('past');
+        if(isToday)cell.classList.add('today');
+        if(PAYDAYS.has(dn))cell.classList.add('paycheck');
+        if(BILLDAYS.has(dn))cell.classList.add('billday');
+      } else {
+        cell.classList.add('pre');if(isPast)cell.classList.add('past');
+      }
+      const numEl=document.createElement('div');numEl.className='dn';numEl.textContent=dd;cell.appendChild(numEl);
+      if(dn>=1&&dn<=62){
+        const dcEl=document.createElement('div');dcEl.className='dc';dcEl.textContent=dn===62?'RACE':'d'+dn;cell.appendChild(dcEl);
+        const bw=document.createElement('div');bw.className='bgs';bw.innerHTML=mkBadges(dn);cell.appendChild(bw);
+        if(isToday){const dot=document.createElement('div');dot.className='tdot';cell.appendChild(dot);}
+        if(D[dn])cell.addEventListener('click',()=>showDetail(dn,date,dd,lbl,cell));
+      }
+      grid.appendChild(cell);
+    }
+    block.appendChild(grid);cal.appendChild(block);
+  });
+}
+
+// ── DETAIL PANEL ───────────────────────────────────────────────────────────
+function showDetail(dn,date,dd,lbl,cell){
+  document.querySelectorAll('.day.sel').forEach(c=>c.classList.remove('sel'));
+  cell.classList.add('sel');
+  const data=D[dn];if(!data)return;
+  document.getElementById('d-empty').style.display='none';
+  const content=document.getElementById('d-content');content.style.display='block';
+  const ph=phaseOf(dn);
+  const color=phaseClr(ph);
+  const t=data.training;
+  const tLbl={run:'Run',longrun:'Long run',gym:'Gym',tempo:'Tempo run',rest:'Rest day',race:'Race day'}[t.type]||t.type;
+  const tClr={run:'var(--p2)',longrun:'#2471a3',gym:'var(--p3)',tempo:'var(--tap)',rest:'var(--text3)',race:'var(--race)'}[t.type]||'var(--text2)';
+  const tags=(data.tags||[]).map(g=>`<span class="tag">${g}</span>`).join('');
+  const n=data.nutrition||{};
+  let nutR='';
+  if(n.breakfast)nutR+=`<div class="nrow"><span>Breakfast</span><span>${n.breakfast}</span></div>`;
+  if(n.lunch)    nutR+=`<div class="nrow"><span>Lunch</span><span>${n.lunch}</span></div>`;
+  if(n.dinner)   nutR+=`<div class="nrow"><span>Dinner</span><span>${n.dinner}</span></div>`;
+  if(n.prebed)   nutR+=`<div class="nrow"><span>Pre-bed</span><span>${n.prebed}</span></div>`;
+  if(n.during)   nutR+=`<div class="nrow"><span>During</span><span>${n.during}</span></div>`;
+  if(n.postrace) nutR+=`<div class="nrow"><span>Post-race</span><span>${n.postrace}</span></div>`;
+
+  // Time schedule
+  const events=[];
+  if(data.med&&data.med.start&&data.med.start.includes(':'))events.push({t:data.med.start,e:data.med.end,n:`Meditation: ${data.med.label}`,c:'#9b89c4'});
+  if(data.hs&&data.hs.start&&data.hs.start.includes(':'))events.push({t:data.hs.start,e:data.hs.end,n:`Handstand: ${data.hs.label}`,c:'#b39ddb'});
+  if(data.swim&&data.swim.start&&data.swim.start.includes(':'))events.push({t:data.swim.start,e:data.swim.end,n:`Swim: ${data.swim.label}`,c:'#5ddef4'});
+  if(t.start&&t.start.includes(':'))events.push({t:t.start,e:t.end,n:`${tLbl}: ${t.label}`,c:tClr});
+  if(data.bedtime&&data.bedtime.includes(':'))events.push({t:data.bedtime,e:'',n:`Bedtime target`,c:'#8888cc'});
+  events.sort((a,b)=>a.t.localeCompare(b.t));
+
+  const scheduleHTML=events.length?`
+    <div class="dsec">
+      <div class="dslbl">Schedule for today</div>
+      <div class="timebox">
+        ${events.map(ev=>`<div class="trow"><span class="ttime">${ev.t}${ev.e?'–'+ev.e:''}</span><span class="tactivity" style="color:${ev.c}">${ev.n}</span></div>`).join('')}
+      </div>
+    </div>`:''
+
+  const swimSec=data.swim?`
+    <div class="dsec">
+      <div class="dslbl" style="color:rgba(14,116,144,.8)">Swimming</div>
+      <div class="dcard" style="border-color:rgba(14,116,144,.25)">
+        <div class="dctype" style="color:#5ddef4">Swim — ${data.swim.start}${data.swim.end?'–'+data.swim.end:''}</div>
+        <div class="dcmain">${data.swim.label}</div>
+        <div class="dcdtl">${data.swim.detail}</div>
+      </div>
+    </div>`:'';
+
+  const hsSec=data.hs?`
+    <div class="dsec">
+      <div class="dslbl" style="color:rgba(124,58,237,.8)">Handstand practice</div>
+      <div class="dcard" style="border-color:rgba(124,58,237,.25)">
+        <div class="dctype" style="color:#b39ddb">Skill work — ${data.hs.start}${data.hs.end?'–'+data.hs.end:''}</div>
+        <div class="dcmain">${data.hs.label}</div>
+        <div class="dcdtl">${data.hs.detail}</div>
+      </div>
+    </div>`:'';
+
+  const medSec=data.med?`
+    <div class="dsec">
+      <div class="dslbl" style="color:rgba(75,0,130,.9)">Meditation / mindfulness</div>
+      <div class="dcard" style="border-color:rgba(75,0,130,.25)">
+        <div class="dctype" style="color:#9b89c4">${data.med.start}${data.med.end?'–'+data.med.end:''}</div>
+        <div class="dcmain">${data.med.label}</div>
+        <div class="dcdtl">${data.med.detail}</div>
+      </div>
+    </div>`:'';
+
+  const cheatSec=data.cheat?`
+    <div class="dsec">
+      <div class="dslbl" style="color:rgba(190,24,93,.8)">Cheat meal — earned</div>
+      <div class="dcard" style="border-color:rgba(190,24,93,.25)">
+        <div class="dcmain">${data.cheat.label}</div>
+        <div class="dcdtl">${data.cheat.detail}</div>
+      </div>
+    </div>`:'';
+
+  const bedSec=data.bedtime?`<div class="bedbox">🌙 Bedtime target: <strong>${data.bedtime}</strong> — aim for 8–9 hrs sleep. Phone outside bedroom.</div>`:'';
+
+  const paySec=PAYDAYS.has(dn)?`<div class="calbox">💰 Paycheck day — ${PAYCHECKINFO[dn]||'Salary incoming'}</div>`:'';
+
+  const billSec=BILLDAYS.has(dn)?`<div class="billbox">📋 Bills review day — check all subscriptions, utilities, and outstanding payments. 30 min task.</div>`:'';
+
+  const kcalSec=data.kcal?`
+    <div class="dsec">
+      <div class="dslbl">Body composition targets (85kg → 78–80kg)</div>
+      <div class="dcard">
+        <div class="trow"><span class="ttime" style="color:var(--tap)">Calories</span><span class="tactivity">${data.kcal} kcal (slight deficit — no surplus)</span></div>
+        <div class="trow"><span class="ttime" style="color:var(--p3)">Protein</span><span class="tactivity">${data.protein} minimum (muscle retention)</span></div>
+        <div class="trow"><span class="ttime" style="color:var(--p2)">Strategy</span><span class="tactivity">High protein, moderate carbs, low fat = model physique</span></div>
+      </div>
+    </div>`:''
+
+  content.innerHTML=`
+    <div class="ddate">${lbl.replace('2026','').trim()} ${dd} · ${dn===62?'race day':'day '+dn+' of 62'}</div>
+    <div class="dnum" style="color:${color}">${dn===62?'RACE DAY':'Day '+dn}</div>
+    <div class="dtitle">${data.title}</div>
+    <div class="dphase">${phaseLbl(ph)}</div>
+    ${bedSec}${paySec}${billSec}
+    ${scheduleHTML}
+    <div class="dsec">
+      <div class="dslbl">Training</div>
+      <div class="dcard">
+        <div class="dctype" style="color:${tClr}">${tLbl} &nbsp;·&nbsp; ${t.start}${t.end?'–'+t.end:''}</div>
+        <div class="dcmain">${t.label}</div>
+        <div class="dcdtl">${t.detail}</div>
+      </div>
+    </div>
+    ${swimSec}${hsSec}${medSec}${cheatSec}
+    ${kcalSec}
+    <div class="dsec">
+      <div class="dslbl">Nutrition</div>
+      <div class="dcard">${nutR}</div>
+    </div>
+    <div class="dsec">
+      <div class="dslbl">Focus for today</div>
+      <div class="dtip">${data.tip}<div class="tags">${tags}</div></div>
+    </div>`;
+}
+
+// ── LIVE STATS ──────────────────────────────────────────────────────────────
+function updateStats(){
+  const _n=new Date();
+  const today=new Date(_n.getFullYear(),_n.getMonth(),_n.getDate());
+  const start=new Date(START.getFullYear(),START.getMonth(),START.getDate());
+  const diff=Math.round((today-start)/86400000);
+  const done=Math.max(0,Math.min(diff,TOTAL));
+  const left=Math.max(0,TOTAL-done);
+  const pct=Math.round((done/TOTAL)*100);
+  document.getElementById('n-done').textContent=done;
+  document.getElementById('n-left').textContent=left;
+  document.getElementById('n-pct').textContent=pct+'%';
+  document.getElementById('prog-fill').style.width=pct+'%';
+  const sd=Math.max(0,diff);
+  document.getElementById('s-weed').textContent  =sd===0?'Starts Monday':'Day '+sd+' no weed';
+  document.getElementById('s-nic').textContent   =sd===0?'Starts Monday':'Day '+sd+' no nicotine';
+  document.getElementById('s-sugar').textContent =sd===0?'Starts Monday':'Day '+sd+' no sugar';
+  document.getElementById('s-porn').textContent  =sd===0?'Starts Monday':'Day '+sd+' no porn';
+  document.getElementById('enc-msg').textContent=getMsg(done);
+  const opts={weekday:'long',year:'numeric',month:'long',day:'numeric'};
+  document.getElementById('today-txt').textContent=today.toLocaleDateString('en-FI',opts);
+  document.getElementById('footer-date').textContent='Opened: '+today.toLocaleDateString('en-FI',opts);
+  const week=Math.min(9,Math.max(1,Math.ceil((done+1)/7)));
+  document.querySelectorAll('.kmp').forEach(p=>{
+    const w=parseInt(p.dataset.week);
+    p.classList.remove('active','done');
+    if(w===week)p.classList.add('active');
+    else if(w<week)p.classList.add('done');
+  });
+}
+
+// ── ICS EXPORT ──────────────────────────────────────────────────────────────
+function pad(n){return String(n).padStart(2,'0')}
+function toICS(y,m,d,h,mi){return`${y}${pad(m+1)}${pad(d)}T${pad(h)}${pad(mi)}00`}
+function escICS(s){return(s||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n').replace(/\r/g,'')}
+function fold(l){const o=[];while(l.length>75){o.push(l.slice(0,75));l=' '+l.slice(75);}o.push(l);return o.join('\r\n')}
+
+function timeToHM(s){if(!s||!s.includes(':'))return[8,0];const p=s.split(':');return[parseInt(p[0]),parseInt(p[1])];}
+
+function exportICS(){
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Marathon Protocol 2026//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Marathon Protocol 2026 — Elias','X-WR-TIMEZONE:Europe/Helsinki'];
+  const stamp='20260316T060000Z';
+
+  for(let dn=1;dn<=62;dn++){
+    const d=D[dn];if(!d)continue;
+    const dt=new Date(2026,2,16);dt.setDate(dt.getDate()+dn-1);
+    const Y=dt.getFullYear(),M=dt.getMonth(),DD=dt.getDate();
+    const t=d.training;
+    const [sh,sm]=timeToHM(t.start);
+    const [eh,em]=timeToHM(t.end&&t.end.includes(':')?t.end:'20:00');
+    const n=d.nutrition||{};
+    let desc=`DAY ${dn} OF 62 — ${d.title.toUpperCase()}\n\n`;
+    desc+=`TRAINING: ${t.label}\n${t.start}${t.end?'–'+t.end:''}\n${t.detail}`;
+    if(d.swim)desc+=`\n\nSWIM (${d.swim.start}${d.swim.end?'–'+d.swim.end:''}): ${d.swim.label}\n${d.swim.detail}`;
+    if(d.hs)  desc+=`\n\nHANDSTAND (${d.hs.start}${d.hs.end?'–'+d.hs.end:''}): ${d.hs.label}\n${d.hs.detail}`;
+    if(d.med) desc+=`\n\nMEDITATION (${d.med.start}${d.med.end?'–'+d.med.end:''}): ${d.med.label}\n${d.med.detail}`;
+    if(d.cheat)desc+=`\n\nCHEAT MEAL: ${d.cheat.label}\n${d.cheat.detail}`;
+    if(d.bedtime)desc+=`\n\nBEDTIME: ${d.bedtime}`;
+    if(PAYDAYS.has(dn))desc+=`\n\n💰 PAYCHECK: ${PAYCHECKINFO[dn]||'Salary incoming'}`;
+    if(BILLDAYS.has(dn))desc+=`\n\n📋 BILLS: Review all subscriptions, utilities, and outstanding payments today.`;
+    if(d.kcal)desc+=`\n\nCALORIES: ${d.kcal} kcal · PROTEIN: ${d.protein}`;
+    desc+='\n\nNUTRITION:';
+    if(n.breakfast)desc+=`\n• Breakfast: ${n.breakfast}`;
+    if(n.lunch)    desc+=`\n• Lunch: ${n.lunch}`;
+    if(n.dinner)   desc+=`\n• Dinner: ${n.dinner}`;
+    if(n.prebed)   desc+=`\n• Pre-bed: ${n.prebed}`;
+    if(n.during)   desc+=`\n• During: ${n.during}`;
+    if(n.postrace) desc+=`\n• Post-race: ${n.postrace}`;
+    desc+=`\n\nFOCUS: ${d.tip}`;
+    lines.push('BEGIN:VEVENT');
+    lines.push(fold(`UID:marathon-elias-d${dn}-2026@protocol`));
+    lines.push(`DTSTAMP:${stamp}`);
+    lines.push(fold(`DTSTART;TZID=Europe/Helsinki:${toICS(Y,M,DD,sh,sm)}`));
+    lines.push(fold(`DTEND;TZID=Europe/Helsinki:${toICS(Y,M,DD,eh,em)}`));
+    lines.push(fold(`SUMMARY:${escICS(dn===62?'🏁 MARATHON — Day 62 · May 16':'Day '+dn+' — '+d.title)}`));
+    lines.push(fold(`DESCRIPTION:${escICS(desc)}`));
+    lines.push('BEGIN:VALARM');lines.push('TRIGGER:-PT30M');lines.push('ACTION:DISPLAY');
+    lines.push(fold(`DESCRIPTION:${escICS(t.label)}`));lines.push('END:VALARM');
+    lines.push('END:VEVENT');
+
+    // Extra events: paycheck, bills
+    if(PAYDAYS.has(dn)){
+      lines.push('BEGIN:VEVENT');
+      lines.push(fold(`UID:marathon-pay-d${dn}-2026@protocol`));
+      lines.push(`DTSTAMP:${stamp}`);
+      lines.push(fold(`DTSTART;TZID=Europe/Helsinki:${toICS(Y,M,DD,9,0)}`));
+      lines.push(fold(`DTEND;TZID=Europe/Helsinki:${toICS(Y,M,DD,9,15)}`));
+      lines.push(fold(`SUMMARY:💰 Paycheck — ${PAYCHECKINFO[dn]||'Salary'}`));
+      lines.push('DESCRIPTION:Salary incoming. Check bank account.');
+      lines.push('BEGIN:VALARM');lines.push('TRIGGER:-PT0M');lines.push('ACTION:DISPLAY');
+      lines.push('DESCRIPTION:Paycheck today');lines.push('END:VALARM');
+      lines.push('END:VEVENT');
+    }
+    if(BILLDAYS.has(dn)){
+      lines.push('BEGIN:VEVENT');
+      lines.push(fold(`UID:marathon-bill-d${dn}-2026@protocol`));
+      lines.push(`DTSTAMP:${stamp}`);
+      lines.push(fold(`DTSTART;TZID=Europe/Helsinki:${toICS(Y,M,DD,17,0)}`));
+      lines.push(fold(`DTEND;TZID=Europe/Helsinki:${toICS(Y,M,DD,17,30)}`));
+      lines.push(`SUMMARY:📋 Bills review`);
+      lines.push('DESCRIPTION:Review all subscriptions, utilities, outstanding payments. 30 min task.');
+      lines.push('BEGIN:VALARM');lines.push('TRIGGER:-PT60M');lines.push('ACTION:DISPLAY');
+      lines.push('DESCRIPTION:Bills review today at 17:00');lines.push('END:VALARM');
+      lines.push('END:VEVENT');
+    }
+  }
+  lines.push('END:VCALENDAR');
+  const blob=new Blob([lines.join('\r\n')],{type:'text/calendar;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='marathon_protocol_elias_2026.ics';a.click();
+  URL.revokeObjectURL(url);
+}
+
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',function(){buildCal();updateStats();});}else{buildCal();updateStats();}
+</script>
+</body>
+</html>
